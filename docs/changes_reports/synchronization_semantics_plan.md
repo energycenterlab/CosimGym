@@ -1,0 +1,360 @@
+**STATUS: PLANNED** — nessuna fase iniziata. Branch: `ScenarioManager-refactoring`. Prerequisito: `scenario_manager_refactor_plan.md` fasi R0–R1 completate (la fase S0 di questo piano si può fare nella stessa sessione di R0).
+
+# Piano — Semantica di sincronizzazione deterministica (causalità, ordine, cicli)
+
+## Come usare questo piano (per le sessioni di implementazione)
+
+- Una sessione = una fase (o due fasi piccole). All'inizio: leggi `CLAUDE.md`, `HANDOFF.md`, questo piano e,
+  se la fase lo richiede, `scenario_manager_refactor_plan.md`. Spunta le caselle della checklist **in questo file**
+  quando una fase è verificata, e annota in `HANDOFF.md` cosa resta.
+- Le decisioni nella sezione «Decisioni prese» sono state discusse e approvate dall'autore: **non riaprirle**.
+  Le voci in «Da confermare» vanno chieste all'autore all'inizio della fase indicata.
+- Tutte le verifiche girano su `eclab-cloud1` (env `cosim_gym`, Redis/MinIO/Mosquitto via docker, EnergyPlus su PATH,
+  SSH verso 127.0.0.1 già configurato: vedi `docs/developer_guide.md`). Nessuna verifica è stata fatta nella sessione
+  che ha scritto il piano: HELICS non era disponibile.
+- I riferimenti `file:riga` sono contro `origin/main@7143710` (identico a `8d31c19` per `src/core` e `src/utils`).
+  Dopo R1 il codice di sincronizzazione vive in `src/core/orchestration/sync_planner.py`: cerca per nome di metodo.
+- Ogni fase che cambia il comportamento aggiunge/aggiorna scenari in `tests/regression_suite.py` e test unitari.
+  Commit a fine fase (il branch è dedicato: l'autore ha autorizzato i commit su questo branch).
+
+## Checklist
+
+- [ ] **S0** — Scenario di misura del ritardo per arco (`KNOWN_FAIL`) + misura della semantica HELICS a pari tempo
+- [ ] **S1** — Causalità risolta una volta e persistita; meccanismo per arco (ordine vs staging); fix del doppio ritardo
+- [ ] **S2** — `cycles: auto_break | error` con euristica sorgente/pozzo + log DEBUG + `execution_plan`
+- [ ] **S3** — Offset manuali per esperti: regola «tutti o nessuno», validazione contro le causalità
+- [ ] **S4** — Fix collegati: F-05, F-26, F-66, F-69
+- [ ] **S5** — `scheme: sequential | parallel`
+- [ ] **S6** — `RL_Federate` allineato alla nuova semantica
+- [ ] **S7** — Startup sync: politiche di default `error`
+- [ ] **S8** — Migrazione dello schema YAML e dei 114 scenari
+- [ ] **S9** — Documentazione utente, `developer_guide`, `CLAUDE.md`, report `synchronization_semantics_changes.md`
+
+Ordine globale delle sessioni (con l'altro piano): R0 (+S0) → R1 → S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 → S9.
+R2 (fix del codice spostato, piano refactor) può andare in qualunque punto dopo R1.
+
+---
+
+## Contesto
+
+### Semantica voluta (definizione dell'autore)
+
+- **`same_step`**: il modello B, per calcolare lo step *k*, usa il valore prodotto da A allo step *k*. Ritardo 0:
+  A deve girare prima di B dentro il tick.
+- **`next_step`**: il valore prodotto da A alla **fine** dello step *k* è usato da B all'**inizio** dello step *k+1*.
+  Ritardo esattamente 1. È il modo dichiarativo per rompere i cicli.
+- Priorità del progetto: **sequenze deterministiche e fisicamente accurate** con uno YAML di default minimo; più
+  controllo opzionale per utenti esperti e ricercatori.
+
+### Cosa fa oggi il codice (verificato leggendo il codice, non con una run)
+
+Due meccanismi, ciascuno aggiunge ritardo, applicati **entrambi** allo stesso arco:
+
+1. **Ordine (offset HELICS).** `_apply_auto_time_offsets` (`ScenarioManager.py:1364`) costruisce il grafo dei soli archi
+   `same_step` (`include_next_step=False`), condensa le SCC, ordina topologicamente e assegna
+   `offset = stage × offset_step`. HELICS concede `k+0.1` prima di `k+0.2`: chi ha offset maggiore vede già i valori
+   del tick corrente.
+2. **Staging.** `_receive_inputs` (`BaseFederate.py:869-902`) mette ogni valore `next_step` in `_deferred_inputs`;
+   `_apply_deferred_inputs` (`:854`, chiamato in `run()` **prima** di `_receive_inputs`, `:540-541`) lo promuove al
+   tick dopo. Aggiunge sempre +1 a quello che HELICS ha consegnato.
+
+| Produttore rispetto al consumatore | HELICS consegna | dopo lo staging | corretto? |
+|---|---|---|---|
+| gira **prima** (arco «in avanti») | valore di *k* | *k−1* | ✅ |
+| gira **dopo** (arco «all'indietro») | valore di *k−1* | *k−2* | ❌ |
+
+Ogni `next_step` che rompe un ciclo è per costruzione un arco all'indietro (esiste un percorso `same_step` dal
+consumatore al produttore, quindi l'ordinamento mette il produttore dopo): **oggi tutti i loop rotti a mano hanno
+ritardo 2**, con offset automatici o manuali. Esempio: `cs_s0_baseline` (pid 0.1, heatpump 0.2, building 0.3, arco
+`building→pid` `next_step`): il PID al tick *k* usa `T_indoor(k−2)`.
+
+Altri difetti collegati (dal report di review del 2026-11-27, verificati per lettura):
+
+- **F-05** `default_subscription_causality` ignorato: `FedSubscription.causality` ha default `"same_step"`
+  (`config_dataclasses.py:184`), quindi `_normalize_subscription_causality` (`ScenarioManager.py:1255`) non vede mai
+  `None`. In più `BaseFederate` ha un proprio fallback `same_step`: validazione e runtime possono divergere.
+  KNOWN_ISSUES §8.
+- **F-26** `time_period = int(real_period / min_real_period)` tronca in silenzio (`:~1485`).
+- **F-66** target di sottoscrizione non risolvibile → arco scartato in silenzio (`:1295`). Caso reale:
+  `Adelaide_test` (`pid_federate` sottoscrive `building_fmu.0/Indoor Temp.`, ma il federate si chiama
+  `my_fmu_federate` e i topic sono `<federate_name>.<i>/<key>`, `BaseFederate.py:368,446`).
+- **F-69** `request_time_advance` (`BaseFederate.py:671-682`) incrementa `ts`/`date_time` senza confrontare il tempo
+  concesso con quello richiesto; con `uninterruptible: false` (default) un grant anticipato li disallinea (**ipotesi**).
+- **Gli archi RL sono nel grafo**: `_create_RL_federation` (`:752`) aggiunge `rl_federation.rl_agent` a
+  `self.config.federations` prima di `_setup_classic_scenario`; `_get_rl_pubsubs` (`:650`) ritarga la sottoscrizione
+  dell'azione del federate controllato su `rl_agent/<key>` (target a una parte, risolto per nome unico).
+- **`RL_Federate`** usa `use_staged_next_step=True` (`RL_Federate.py:617-640`, `step` `:642`): per le osservazioni
+  `next_step` prende subito il valore appena messo in staging, quindi il lato agente **non** ha il ritardo doppio.
+
+### Validazione statica dell'euristica (fatta nella sessione di pianificazione)
+
+Script fuori repo (scratchpad, non versionato): per ogni YAML, ogni sottoscrizione trattata come `same_step` (come se
+l'autore non avesse marcato nulla), archi RL ricostruiti come fa `_get_rl_pubsubs`, euristica di §S2 applicata alle SCC,
+archi rotti confrontati con i `next_step` scritti a mano. 114 scenari, 68 con cicli.
+
+| Famiglia | Scenari | Arco rotto dall'euristica | = manuale |
+|---|---|---|---|
+| pid→heatpump→building (`cs_s0`, `bui_hp_test_base`) | 2 | building→pid | ✅ |
+| idem + rb_controller↔battery (`cs_s1_*`, `cs_s4_topo`) | 7 | building→pid, battery→rb_controller | ✅ |
+| N copie (`benchmark_scale_*`, `cs_s4c_*`) | 13 | bldg_i→pid_i | ✅ |
+| rb_controller↔battery (`distributed_demo*`, `pv_batt_test_base`) | 3 | battery→rb_controller | ✅ |
+| agente RL ↔ impianto (DQN/SAC/RLlib, `cs_s2_*`, `cs_s3_*`, `cs_s4a/b`, `bui0_*`, `pv_batt_*`, `simple_*`) | 43 | impianto→rl_agent (osservazioni) | ✅ 42; 1 (`bui0_heatingpower_DQN`) ha **entrambi** gli archi marcati a mano, quindi nessun ciclo da rompere |
+| agente RL **senza** la regola «RL per primo» | 43 | rl_agent→impianto (azione) | ❌ 35/43 |
+
+Conclusioni: (1) la regola «RL per primo» è necessaria; (2) contare variabili o archi dà lo stesso risultato su tutto il
+corpus (solo due topologie di ciclo distinte): il default resta **variabili**, con test sintetici dove le due varianti
+divergono; (3) un `next_step` fuori da cicli esiste (`cs_s5_dt`, building→pid): va gestito come arco in avanti.
+
+## Decisioni prese (dall'autore)
+
+| Tema | Scelta |
+|---|---|
+| Separazione | L'utente dichiara il **significato** (`causality` per collegamento); il framework sceglie il **meccanismo** (ordine o staging) per ogni arco, mai entrambi. Offset e staging diventano dettagli interni. |
+| Default YAML | Nessuna chiave di sincronizzazione obbligatoria. Default `scheme: sequential`, `cycles: auto_break`. |
+| Cicli | `cycles: auto_break` (default): il ciclo non fa fallire la simulazione; gli archi che lo chiudono diventano `next_step` con **warning** e sono registrati nell'`execution_plan`. `cycles: error` = modalità rigorosa (comportamento attuale, messaggio con l'arco suggerito). |
+| Regola di rottura | (1) i `next_step` dichiarati si rispettano; (2) federate `type: rl` per primi nella loro SCC; (3) euristica sorgente/pozzo (Eades–Lin–Smyth) con gli ingressi esterni alla SCC contati come dipendenze; (4) spareggio: ordine dei federate nello YAML, poi nome. |
+| Peso dell'euristica | Variabili sottoscritte (default). Variante «archi» tenuta come parametro interno per i test. Scelta fatta dopo la validazione (nessuna differenza sul corpus). |
+| Trasparenza | Descrizione della sequenza scelta e del perché nel log del manager a livello DEBUG; warning per ogni arco rotto; `execution_plan.json` + `execution_plan.md` per ogni run in `logs/<scenario>/<timestamp>/`. |
+| Offset manuali | Restano, per utenti esperti. Regola **tutti o nessuno** per componente collegata: se solo alcuni federate di una componente hanno `time_offset`, warning e si usano gli offset automatici per tutta la componente. |
+| Schemi | `scheme: sequential` (Gauss-Seidel, default) e `parallel` (Jacobi) in questo branch. Iterativo (loop algebrici) ed event-driven → `docs/future_and_TODOs/`. |
+| Perimetro | Inclusi: F-05, F-26, F-66, F-69, `RL_Federate`, startup sync con default `error`. |
+| Retrocompatibilità | Le chiavi vecchie si **rimuovono** e i 114 scenari si migrano nello stesso branch (niente alias deprecati). |
+| Scenari con `default_subscription_causality: next_step` (12) | Opzione (a) per tutti: si mantiene il comportamento attuale (`same_step` implicito), cioè la migrazione toglie quella riga. |
+| Sequenza | Prima il refactor senza cambiare comportamento (piano refactor R0–R1), poi questa semantica nel modulo estratto. |
+
+## Da confermare (chiedere all'autore all'inizio della fase indicata)
+
+- **S1 — riproducibilità dei risultati pubblicati.** Correggere il doppio ritardo cambia la dinamica di tutti gli
+  scenari con loop rotti a mano (famiglie `cs_*`, `benchmark_scale_*`, RL lato impianto). Proposta: nessun flag
+  «legacy» (era un bug); annotare nel report delle modifiche quali risultati dei paper sono stati prodotti col ritardo 2.
+  Alternativa: un flag `synchronization.legacy_next_step_delay: true` solo per riprodurre run storiche.
+- **S8 — `auto_offset.enabled`.** Con gli offset manuali «tutti o nessuno», `enabled: false` produce offset tutti 0
+  (non deterministico). Proposta: rimuovere `enabled`, tenere solo `auto_offset.offset_step` (o spostarlo in
+  `synchronization.offset_step`).
+
+---
+
+## Design
+
+### Schema YAML di destinazione (dopo S8)
+
+```yaml
+synchronization:                 # blocco interamente facoltativo
+  scheme: sequential             # sequential | parallel
+  cycles: auto_break             # auto_break | error
+  default_subscription_causality: same_step   # ora funziona davvero (F-05)
+  offset_step: 0.1               # passo degli offset automatici (vedi «Da confermare»)
+  default_startup_sync: {...}    # invariato, ma missing/invalid_inputs_policy default "error" (S7)
+```
+
+Per federate: `timing_configs.time_offset` (facoltativo, regola tutti-o-nessuno). Per sottoscrizione:
+`causality: same_step | next_step` (facoltativo; assente = default dello scenario).
+Rimosse: `validate_causality_cycles`, `auto_offset.override_existing_offsets` (e `auto_offset.enabled`, se confermato).
+
+Campi **interni** scritti dal pianificatore nella config che va su Redis (non scrivibili da YAML: `exclude` o validazione
+che li rifiuta in input):
+
+- `FedSubscription.causality` concreto (`same_step|next_step`), `causality_origin` (`declared|default|auto_break`),
+  `staged: bool` (il federate fa staging su questo input).
+- `FedTimingConfig.time_offset` concreto, `time_offset_source` (`auto|manual`), `stage: int`.
+
+### Algoritmo del pianificatore (`SyncPlanner`, modalità `sequential`)
+
+1. **Risoluzione delle causalità** (una sola volta, persistita). Per ogni sottoscrizione di ogni federazione,
+   compresa `rl_federation`: `explicit > default dello scenario > same_step`. Osservazioni RL: la loro `causality`
+   (default `same_step` in `ObservationSpec`) diventa la causalità della sottoscrizione generata. Da qui in poi
+   `BaseFederate` legge solo il valore concreto (via il suo fallback).
+2. **Risoluzione dei target.** Target non risolvibile → **errore** con elenco (F-66). Il nodo si risolve anche via
+   il campo `name` del federate, non solo la chiave del dict, perché i topic HELICS usano `self.name`.
+3. **Cicli.** Grafo dei soli archi `same_step`, SCC (Tarjan esistente). Per ogni SCC con >1 nodo: `cycles: error` →
+   `RuntimeError` con i membri e gli archi suggeriti (calcolati con la stessa euristica); `auto_break` → euristica
+   (§S2), gli archi all'indietro diventano `next_step` con `causality_origin: auto_break` + warning. Ricontrollo: il
+   grafo `same_step` deve essere un DAG.
+4. **Grafo dei vincoli d'ordine G'.**
+   - ogni arco `same_step` p→c impone p prima di c;
+   - per ogni arco `next_step` p→c, in ordine deterministico (ordine YAML del consumatore, poi chiave): se in G'
+     esiste già un percorso p⇝c, l'arco userà lo **staging** e si aggiunge p→c (p prima di c, per evitare offset
+     uguali); altrimenti si aggiunge l'arco invertito c→p (l'arco userà l'**ordine**); se l'aggiunta di c→p chiude un
+     ciclo in G' si ricade nello staging con p→c.
+5. **Stage e offset.** Per le componenti senza offset manuali: `stage` = cammino più lungo in G';
+   `offset = round(stage × offset_step, 10)`, con il clamp esistente (`offset_step × max_stage ≥ 1` → `0.9/max_stage`).
+   Federate collegati non possono avere lo stesso offset (garantito dagli archi di G').
+6. **Meccanismo per arco**, derivato dagli offset finali (vale anche per gli offset manuali):
+   - `same_step`: richiede `off_p < off_c`, altrimenti errore (con offset manuali) o bug del pianificatore (assert);
+   - `next_step`: `off_p > off_c` → ordine, `staged=false`; `off_p < off_c` → `staged=true`; `off_p == off_c` → errore.
+7. **Frequenze diverse.** Richiede `real_period` multipli interi del minimo (F-26, errore). Semantica: zero-order hold;
+   `next_step` = ultimo valore pubblicato prima dell'inizio del tick base corrente. Caso non supportato: arco
+   `staged=true` con produttore più veloce del consumatore (`real_period_p < real_period_c`): il valore giusto viene
+   sovrascritto prima della lettura → **errore** in fase di pianificazione con messaggio («marca `same_step` o rendi
+   possibile l'ordine inverso»); registrato in `docs/future_and_TODOs/synchronization_causality_plan.md`.
+
+Lato federate (`BaseFederate._receive_inputs`): fa staging **solo** se `sub['staged']` è vero (non più per ogni
+`next_step`). Opzionale (S1, se l'API esiste nella versione installata): controllo di coerenza a DEBUG con
+`helicsInputLastUpdateTime` — un valore `staged` deve appartenere al tick corrente, uno non `staged` di `next_step` al
+precedente; violazione → warning una volta per input.
+
+### Euristica di rottura dei cicli (S2)
+
+Per ogni SCC S con più di un nodo, con pesi `w(p,c)` = numero di variabili sottoscritte (o 1 in modalità «archi»):
+
+1. testa = federate `type: rl` di S (ordine YAML), coda vuota; R = S meno quei nodi;
+2. finché R non è vuoto: ripeti finché cambia qualcosa — ogni nodo di R senza uscite verso R va in **testa alla coda**;
+   ogni nodo senza ingressi da R va in **fondo alla testa**; poi, se R non è vuoto, sposta in fondo alla testa il nodo con
+   δ massimo, dove `δ(v) = Σ w(v→R) − Σ w(R→v) − Σ w(esterni→v)` («esterni» = archi `same_step` da nodi fuori da S);
+   spareggio: indice YAML, poi `(federazione, nome)`;
+3. ordine = testa + coda; ogni arco p→c con `pos(p) > pos(c)` viene rotto.
+
+Log DEBUG (manager): per ogni SCC i membri, la tabella `nodo | ingressi interni | ingressi esterni | uscite | δ`, le
+scelte in ordine con il motivo (`rl-first`, `source`, `sink`, `max-delta`, `tie:yaml-order`), gli archi rotti.
+WARNING (uno per arco rotto): `cycle [pid, heatpump, building]: building_federate→pid_federate (T_indoor) treated as
+next_step (auto_break)`.
+
+### `execution_plan` (S2)
+
+Scritto dal manager dopo la pianificazione in `self.logger_system.scenario_log_dir` (accanto a `run_summary.json`):
+
+- `execution_plan.json`: `scheme`, `cycles`, `min_real_period`, `offset_step` effettivo; per federate
+  `real_period`, `time_period`, `stage`, `time_offset`, `time_offset_source`; per arco `producer`, `consumer`,
+  `variables`, `causality` dichiarata/risolta, `causality_origin`, `mechanism` (`order|staging`), `expected_delay`
+  (0/1 in tick del consumatore), per i cicli membri, tabella δ, archi rotti; `warnings`.
+- `execution_plan.md`: la stessa cosa leggibile (tabella degli stage per tick, archi con ritardo, cicli). È un output
+  di run, non un documento del repo.
+
+### Schema `parallel` (S5)
+
+Tutti gli archi trattati come `next_step` (log INFO con il numero di archi `same_step` convertiti), nessun vincolo
+d'ordine, tutti gli offset 0. Il meccanismo dipende dalla misura di S0 sulla semantica HELICS a pari tempo:
+
+- se a pari tempo HELICS **non** consegna mai il valore dello stesso istante → ritardo naturale 1, `staged=false`;
+- altrimenti → staging condizionato a runtime con `helicsInputLastUpdateTime` (valore del tick corrente → staging).
+
+Se nessuna delle due è verificabile, S5 si ferma e la modalità va nei follow-up.
+
+---
+
+## Fasi
+
+### S0 — Misura del ritardo (test, nessuna modifica al framework)
+
+- **Scenario** `src/scenarios/sync_delay_probe.yaml`: un produttore `test_input_model` che pubblica un segnale uguale
+  al proprio `ts` (verificare che `TestInputModel` lo permetta, altrimenti usarne i parametri) e consumatori che
+  registrano ciò che ricevono: (a) `same_step` in avanti; (b) `next_step` in avanti; (c) `next_step` all'indietro in un
+  ciclo a 3 federate; (d) multi-rate 1:15 in entrambe le direzioni; (e) due federate a offset uguale (manuale) con
+  `next_step` e `same_step`, per misurare la semantica HELICS a pari tempo.
+- **Verifica**: uno script di controllo (dentro `tests/`, es. funzione in `tests/test_sync_semantics.py` marcata
+  `integration` o un check post-run nella suite) che legge `<federate>_*_storage.json` e asserisce ritardo 0 / 1.
+- **Suite**: aggiungere lo scenario; finché S1 non è fatto va in `KNOWN_FAIL` con rimando a KNOWN_ISSUES §16.
+- **Output da annotare in HANDOFF e in questo piano**: ritardi misurati per (a)–(e); esito di (e) (decide S5); se
+  `helicsInputLastUpdateTime` esiste nella versione di HELICS dell'env.
+- **Fatto quando**: la misura conferma (o smentisce, e allora il piano va rivisto prima di S1) il ritardo 2 di (c).
+
+### S1 — Causalità persistita e meccanismo per arco
+
+- `src/utils/config_dataclasses.py`: `FedSubscription.causality: Optional[str] = None` + campi interni
+  (`causality_origin`, `staged`); `FedTimingConfig`: `time_offset_source`, `stage`.
+- `src/core/orchestration/sync_planner.py`: passi 1, 2 (solo la risoluzione; l'errore F-66 è S4), 4, 5, 6 di
+  «Algoritmo». In S1 i cicli si gestiscono ancora come oggi (errore); `auto_break` è S2.
+- `src/core/BaseFederate.py`: staging solo con `sub['staged']`; rimuovere il fallback di causalità locale (o lasciarlo
+  solo come assert che il valore sia concreto).
+- Test unitari (`tests/test_sync_planner.py`, nuovo o esteso da R0): catena, ciclo rotto a mano, `next_step` in avanti
+  con percorso `same_step` parallelo (deve dare staging), `next_step` reciproci, multi-rate, produttore più veloce con
+  staging (errore).
+- Golden di R0: le differenze attese sono gli offset e i campi nuovi; rigenerare il golden documentando le differenze
+  nel commit.
+- **Fatto quando**: S0 passa (togliere da `KNOWN_FAIL` e cancellare KNOWN_ISSUES §16), unit test verdi, regression
+  suite completa senza nuovi FAIL.
+
+### S2 — `cycles: auto_break | error`, euristica, log, `execution_plan`
+
+- `config_dataclasses.py`: `SynchronizationConfig.cycles: Literal['auto_break','error'] = 'auto_break'`.
+- `sync_planner.py`: passo 3 + euristica + log + generazione dati del piano; il manager scrive i due file.
+- Test unitari sintetici: anello a 3 senza ingressi esterni (spareggio YAML), anello con sorgente esterna (caso
+  `cs_s0`: rompe building→pid), due cicli disgiunti, cicli annidati (SCC con due cicli che condividono un nodo),
+  diamante + ciclo, RL ↔ impianto (rompe le osservazioni), un grafo dove «variabili» e «archi» divergono.
+- Test di corpus (unitario, senza HELICS): per ogni YAML in `src/scenarios/` togliere le causalità esplicite e
+  verificare che `auto_break` scelga gli stessi archi `next_step` scritti a mano (risultato atteso: tabella di
+  «Validazione statica»; `bui0_heatingpower_DQN` escluso perché sovra-specificato).
+- Nuovo scenario: `cs_s0_baseline` senza il `next_step` (es. `sync_autobreak_test.yaml`) → deve partire con warning e
+  dare gli stessi risultati di `cs_s0_baseline` dopo S1. Aggiungere a `SCENARIOS` e una combinazione in `COMBOS`
+  (auto_break + parallel_execution o + multi-federazione).
+- **Fatto quando**: test verdi, `execution_plan.*` presenti per ogni run della suite, warning e log DEBUG leggibili.
+
+### S3 — Offset manuali
+
+- Componenti = componenti debolmente connesse del grafo completo (tutti gli archi). Se in una componente alcuni ma non
+  tutti i federate hanno `time_offset` esplicito → warning con l'elenco e offset automatici per tutta la componente.
+- Tutti espliciti → nessun calcolo; validazione del passo 6 (errore per `same_step` con `off_p ≥ off_c` e per offset
+  uguali tra federate collegati); `time_offset_source: manual` nel piano.
+- `auto_break` con offset manuali: l'arco da rompere è quello che va da offset maggiore a offset minore (l'ordine
+  manuale prevale sull'euristica), registrato come `causality_origin: auto_break`.
+- Test unitari + uno scenario con offset manuali coerenti (es. `cs_s0_baseline` così com'è).
+
+### S4 — Fix collegati
+
+- **F-05**: già coperto da S1 (passo 1); qui test che `default_subscription_causality: next_step` cambia una
+  sottoscrizione senza causalità. Aggiornare KNOWN_ISSUES §8 (cancellare la voce).
+- **F-26**: `real_period` non multiplo del minimo → `ValueError` con i federate coinvolti (stesso stile di
+  `reset_in_federate_ticks`, `ScenarioManager.py:47`).
+- **F-66**: target non risolto → errore con elenco. Correggere `Adelaide_test.yaml` (target del PID verso
+  `my_fmu_federate.0/Indoor Temp.`; verificare il nome della pubblicazione dell'FMU) e aggiornare KNOWN_ISSUES §4.
+- **F-69**: in `request_time_advance` confrontare il tempo concesso con quello richiesto; se diverso, warning una volta
+  e `ts`/`date_time` derivati dal tempo concesso, oppure impostare `uninterruptible: true` di default per i federate a
+  passo fisso. Decidere in base a una prova (log di una run della suite con il controllo attivo). Cancellare KNOWN_ISSUES
+  §17 quando tutti e tre (F-26, F-66, F-69) sono chiusi.
+
+### S5 — `scheme: parallel`
+
+Vedi «Schema `parallel`». Scenario: `benchmark_scale_local` in variante `parallel` (copia) per confrontare tempi di
+esecuzione con `sequential`; combinazione `parallel` + distribuito. Annotare i tempi nel report delle modifiche.
+
+### S6 — `RL_Federate`
+
+- Ricontrollare `_inputs_to_observations(use_staged_next_step=True)` e `step()`: l'agente pubblica l'azione **prima**
+  di `request_time_advance`. Con la regola «RL per primo», le osservazioni `next_step` arrivano dall'impianto che gira
+  dopo nel tick → `staged=false` → il valore è già quello di *k−1*: `use_staged_next_step` diventa superfluo e va
+  rimosso, oppure tenuto solo per archi `staged=true`.
+- Verificare con una variante RL di S0 (agente-sonda o osservazione del contatore) che la transizione
+  `(s_k, a_k, r_k, s_{k+1})` registrata in `*_rl_storage.json` abbia gli indici attesi.
+- `reset_episode` / `_clear_deferred_inputs` restano; aggiornare i commenti.
+
+### S7 — Startup sync rigorosa
+
+- Default di `StartupSyncConfig.missing_inputs_policy` / `invalid_inputs_policy` da `"warn"` a `"error"`
+  (`config_dataclasses.py:96-97`).
+- **Prima** di cambiare il default, verificare l'ipotesi del report (§1.12.7): `_publish_init_state` avviene dopo
+  `EnterExecutingMode` e la lettura forzata subito dopo, senza richiesta di tempo in mezzo, quindi i valori iniziali dei
+  pari potrebbero non essere ancora visibili. Prova: suite completa con default `error`. Se fallisce per questo motivo,
+  pubblicare lo stato iniziale in initializing mode (prima di `EnterExecutingMode`), che è il pattern HELICS standard.
+- Gli scenari che falliscono per input davvero mancanti vanno corretti nello YAML (non riportare `warn` in blocco).
+
+### S8 — Migrazione dello schema e degli scenari
+
+- Rimuovere `validate_causality_cycles`, `auto_offset.override_existing_offsets` (e `enabled` se confermato) da
+  `config_dataclasses.py` e da tutti gli YAML in `src/scenarios/` (114 al 2026-11-30) e nei generatori
+  (`scripts/scaling_study/`, se scrivono queste chiavi: cercare con grep).
+- I 12 scenari con `default_subscription_causality: "next_step"`: togliere la riga (opzione (a): comportamento
+  `same_step` invariato). Elenco: `bui0_fmu_test`, `bui0_heatingpower_DQN`, `bui0_setpoint_DQN`,
+  `bui0_setpoint_DQN_rolling`, `bui0_setpoint_SAC`, `cs_s3_fmu`, `cs_s3_fmu_s42/43/44`, `cs_s5_fmu`,
+  `fmu_feedthrough_test`, `fmu_horizon_smoketest`.
+- `SynchronizationConfig` e i suoi sotto-modelli passano a `extra='forbid'`, così una chiave rimossa dà errore chiaro.
+- Script di migrazione usa-e-getta nello scratchpad (non nel repo); il diff degli YAML è la prova.
+- **Fatto quando**: tutti gli YAML si caricano (test di corpus), regression suite completa verde.
+
+### S9 — Documentazione
+
+- `docs/user_guide/scenario_configuration/synchronization.md`: riscrivere attorno a «causalità = significato,
+  meccanismo = interno», livelli (default / causalità / offset manuali / scheme), `execution_plan`, esempi `cs_s0`.
+- `docs/user_guide/scenario_configuration/overview.md` (tabella chiavi), `docs/developer_guide.md` (dove trovare
+  `execution_plan`, come leggere il log DEBUG del pianificatore), `CLAUDE.md` solo per le nuove chiavi di config.
+- Report `docs/changes_reports/synchronization_semantics_changes.md`; questo piano → `STATUS: DONE`.
+- `docs/future_and_TODOs/synchronization_causality_plan.md`: togliere le voci completate.
+- Ricordare in HANDOFF che il grafo graphify dei docs è da aggiornare (solo se l'autore lo chiede).
+
+## Rischi e punti aperti
+
+- La semantica HELICS a pari tempo non è verificata: S0(e) la misura prima che S5 dipenda da essa.
+- `helicsInputLastUpdateTime` potrebbe non essere esposto da pyhelics nella versione installata: è usato solo per il
+  controllo di coerenza (S1) e forse per S5.
+- L'euristica è validata su due sole topologie di ciclo: i test sintetici di S2 coprono il resto; l'`execution_plan` e
+  il warning permettono all'utente di verificare e, se serve, imporre un `next_step` esplicito.
+- Correggere il doppio ritardo cambia i risultati degli scenari dei paper (vedi «Da confermare», S1).

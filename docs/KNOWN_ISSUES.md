@@ -22,7 +22,7 @@ Scenarios blocked by an entry here are listed in `tests/regression_suite.py`'s
 `KNOWN_FAIL` that starts passing is reported as **UNEXPECTED-PASS** — when that happens,
 remove it from `KNOWN_FAIL` *and* delete the entry here.
 
-Last reviewed: 2026-11-19.
+Last reviewed: 2026-11-30.
 
 ---
 
@@ -51,14 +51,18 @@ file's docstring calls it a template. Blocks `simple_test_rlagent` (its only use
 - **Fix:** finish the skeleton or drop the model and its scenario.
 - **Workaround:** use `rl_simple_SACsb3`, `rl_simple_DQN` or `rl_simple_rllib`.
 
-## 4. `Adelaide_test` — missing MinIO object  (LOW, data not code)
+## 4. `Adelaide_test` — missing MinIO object and dangling subscription  (LOW)
 
 `my_fmu_federate` fails with `minio ... NoSuchKey` for
 `fmus/adelaide_test/1.0.0/PCMA_1_0_control_2022.fmu`. The `.fmu` exists on disk at
 `src/models/model_catalog/physical_models/resources/PCMA_1_0_control_2022.fmu` but was never
 uploaded to the local MinIO `fmus` bucket.
 
-- **Fix:** upload it to the bucket, or fix the `catalog.yaml` reference. Not a scenario-YAML fix.
+- **Fix:** upload it to the bucket, or fix the `catalog.yaml` reference.
+- **Also (scenario YAML):** `pid_federate` subscribes `building_fmu.0/Indoor Temp.`, but no federate is named
+  `building_fmu` (the FMU federate is `my_fmu_federate`; topics are `<federate>.<i>/<key>`). The PID never gets
+  its input and the PID↔FMU loop is invisible to the causality checks (§17). Fix in S4 of
+  `docs/changes_reports/synchronization_semantics_plan.md`.
 
 ## 5. Model reset & horizon restart — remaining defects  (MEDIUM)
 
@@ -103,11 +107,13 @@ or `import ray` segfaults (exit 139). Repro: `python -c "import helics, torch"` 
 
 Setting `default_subscription_causality: next_step` has no effect: `FedSubscription.causality`
 already defaults to `"same_step"` (`src/utils/config_dataclasses.py:184`), so
-`_normalize_subscription_causality` (`src/core/ScenarioManager.py:1261`) never falls back
+`_normalize_subscription_causality` (`src/core/ScenarioManager.py:1255`) never falls back
 to the scenario default.
 
 - **Workaround:** set `causality:` on each subscription.
-- **Fix:** detail and plan in `docs/future_and_TODOs/synchronization_causality_plan.md` §3.
+- **Fix:** S1/S4 of `docs/changes_reports/synchronization_semantics_plan.md` (causality resolved once and
+  persisted). 12 scenarios declare `default_subscription_causality: next_step` and silently run `same_step`
+  (list in the plan, S8).
 
 ## 9. RL scenario residual bugs (from code reading, not re-run)  (MEDIUM)
 
@@ -184,3 +190,31 @@ The hostname/IPv6 theory recorded earlier was wrong (a shim giving `127.0.0.1` d
 - Inputs only exist if the IDF exposes an actuator / schedule / EMS global for them; the model does not write EMS code (a name that cannot be resolved fails at start-up, after sizing).
 - Key patterns (`*`) need one extra EnergyPlus run per IDF (cached); meters and globals are not expanded.
 - BaseModel logs a "not defined in catalog, Not initialized" warning per `eplus_io` name (cosmetic).
+
+## 16. `next_step` on a feedback edge delays by two ticks, not one  (MEDIUM)
+
+A `next_step` value should be used one tick after it is produced. The framework applies two delay mechanisms to the
+same edge: the HELICS time offsets (a producer granted *later* in the tick is only seen by the consumer at the next
+tick) **and** the `next_step` staging in `BaseFederate._receive_inputs` / `_apply_deferred_inputs` (always +1 tick).
+On a feedback edge (the producer runs after the consumer in the tick, which is always the case for an edge that breaks
+a cycle) the consumer at tick *k* uses the value of *k−2*. Example: `cs_s0_baseline`, the PID uses `T_indoor(k−2)`.
+Affects every scenario whose loops are broken by hand (`cs_*`, `benchmark_scale_*`, `bui_hp_test_base`,
+`pv_batt_test_base`, `distributed_demo*`). Not affected: the RL agent's own `next_step` observations
+(`RL_Federate` consumes the staged value immediately). A `next_step` on a forward edge (producer earlier in the
+tick) is correct. Found by code reading, not yet measured with a run.
+
+- **Fix:** S0 (measurement scenario, tracked in `KNOWN_FAIL`) and S1 of
+  `docs/changes_reports/synchronization_semantics_plan.md`: one mechanism per edge (order or staging).
+- **Workaround:** none that keeps a one-tick delay on feedback edges; mark a forward edge `next_step` instead if the
+  physics allows it.
+
+## 17. Synchronization config errors pass silently  (LOW)
+
+- `time_period = int(real_period / min_real_period)` truncates when periods are not integer multiples (e.g. 900 and
+  400 → step of 800 s while `date_time` advances 900 s), with no warning (`ScenarioManager._scenario_setup_timing_vars`).
+- A subscription target that does not resolve to a federate is dropped from the dependency graph without a message
+  (`_build_federate_dependency_graph`): no ordering, no cycle detection for that link (live case: §4).
+- `BaseFederate.request_time_advance` never checks the granted time against the requested one; with
+  `uninterruptible: false` (default) an early grant would desynchronize `ts`/`date_time` from HELICS (hypothesis, not
+  reproduced).
+- **Fix:** S4 of `docs/changes_reports/synchronization_semantics_plan.md` (errors instead of silent fallbacks).

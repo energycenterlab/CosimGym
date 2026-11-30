@@ -1,15 +1,16 @@
 # Speculative Plan — Iterative / Algebraic-Loop Federate (Point 5)
 
 Status: **speculative design sketch.** This is intentionally separate from the main
-synchronization plan (`synchronization_causality_plan.md`) because it changes the
-HELICS execution model, not just config wiring. Do not start this before points 1–4
-are stable.
+synchronization plan (`docs/changes_reports/synchronization_semantics_plan.md`) because it
+changes the HELICS execution model, not just config wiring. Do not start this before that
+plan is DONE. Requirements found later (model state rollback, FMU `canGetAndSetFMUstate`,
+SCC-only iteration): `synchronization_causality_plan.md` §1.
 
 ---
 
 ## 1. Motivation
 
-`next_step` relaxation (main plan §3–4) breaks a same-step cycle by inserting a
+`next_step` relaxation (`cycles: auto_break` in the semantics plan) breaks a same-step cycle by inserting a
 **one-tick delay**. That is correct for MDP "action → next state" coupling, but it is
 **wrong** for a true *algebraic loop*: two (or more) federates that must converge to a
 mutually-consistent value **within the same instant** (no physical delay). Examples:
@@ -52,11 +53,11 @@ synchronization:
       tolerance: 1e-4
 ```
 
-Resolution order for a same_step SCC (extends main-plan §4.3):
+Resolution order for a same_step SCC (extends `cycles: auto_break` of the semantics plan):
 
 1. If any subscription in the SCC is pinned `same_step` **and** the SCC is marked
    `iterate` → treat the SCC as an **iterative group**.
-2. Else if `cycle_policy: relax` → relax the back-edge (main plan §4.3).
+2. Else if `cycles: auto_break` → break the back-edge (semantics plan, S2).
 3. Else → `error` (current behavior).
 
 A per-federate or per-federation flag `iterative_group: <id>` can scope iteration to
