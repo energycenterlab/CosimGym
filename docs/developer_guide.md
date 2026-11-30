@@ -99,13 +99,13 @@ ssh -L 8052:localhost:8052 <you>@<server>   # view a server's dashboard from you
 |---|---|---|
 | Unit tests (fast feedback, ~7 min) | `conda run -n cosim_gym python -m pytest tests/ -q --ignore=tests/regression_suite.py` | nothing — Redis/HELICS/MQTT are mocked |
 | One test file | `conda run -n cosim_gym python -m pytest tests/test_ports.py -q` | — |
-| Golden of the normalized config (all 115 scenarios; the 3 huge `cs_s1_models_N*` ones are skipped) | `... pytest tests/test_scenario_manager_golden.py -q` | — |
-| Same, including the huge scenarios (~3.5 min) / regenerate the golden | `GOLDEN_SLOW=1 ...` / `UPDATE_GOLDEN=1 [GOLDEN_SLOW=1] ...` | say why in the commit |
+| Golden of the normalized config (all 115 scenarios; the 3 huge `cs_s1_models_N*` ones are skipped) | `conda run -n cosim_gym python -m pytest tests/test_scenario_manager_golden.py -q` | — |
+| Same, including the huge scenarios (~3.5 min) / regenerate the golden | `GOLDEN_SLOW=1 conda run -n cosim_gym python -m pytest tests/test_scenario_manager_golden.py -q` / `UPDATE_GOLDEN=1 [GOLDEN_SLOW=1] conda run -n cosim_gym python -m pytest tests/test_scenario_manager_golden.py -q` | say why in the commit |
 | Per-edge sync delay table of the last `sync_delay_probe` run | `conda run -n cosim_gym python tests/test_sync_semantics.py` | after running that scenario |
 | **Regression suite** (pre-merge gate) | `conda run -n cosim_gym python tests/regression_suite.py` | services up + SSH to `127.0.0.1` |
 | Suite + real remote machines | `RUN_CLOUD=1 conda run -n cosim_gym python tests/regression_suite.py` | the cloud machines reachable |
 
-The regression suite runs pytest, then ~44 scenarios (one per feature + feature combinations),
+The regression suite runs pytest, then 50 scenarios (one per feature + feature combinations),
 each **shortened on a temporary copy** (1 simulated hour, 2 RL episodes, auto ports) so your
 YAML files are never touched. Reading the result:
 
@@ -113,7 +113,7 @@ YAML files are never touched. Reading the result:
 - `xfail` — a tracked bug from `KNOWN_FAIL` (listed in [Known Issues](KNOWN_ISSUES.md)); expected.
 - `UNEXPECTED-PASS` — a tracked bug is fixed: delete it from `KNOWN_FAIL` **and** from Known Issues.
 
-Green = `N passed, 0 FAILED, 8 xfail`. Add a scenario to its `SCENARIOS`/`COMBOS` lists
+Green = `N passed, 0 FAILED, 5 xfail`. Add a scenario to its `SCENARIOS`/`COMBOS` lists
 whenever you add a feature.
 
 ## 6. Make shortcuts

@@ -43,6 +43,10 @@ committed locally, **not pushed** (the author must approve the push).
 - Broker `federates` mismatch is rejected by the Pydantic validator at parse time; the manager's own check is only a 2nd line.
 - Need `export PATH=/opt/conda/envs/cosim_gym/bin:$PATH` (helics_broker) and EnergyPlus 23.1.0 on PATH for FMU scenarios.
 
+- `sync_probe` is in the catalog file but only the shared Redis on cloud1 has it loaded: on another machine run
+  `catalog_loader.py` first. The suite's xfail for `sync_delay_probe` does not check *why* it failed (any failure = xfail);
+  the real signal is the UNEXPECTED-PASS expected after S1.
+
 ## Next steps
 
 1. **Author decision pending:** run the full regression suite (long) to record the R1 reference outcomes here — NOT run yet

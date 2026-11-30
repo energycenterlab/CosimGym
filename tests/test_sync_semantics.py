@@ -111,7 +111,7 @@ def test_check_flags_double_delay_on_feedback_edge(tmp_path):
     assert not ok and 'c next_step backward p_x.in_1: delay [2.0] s, expected [1.0] s' in info
 
 
-def test_check_reports_unreadable_dir(tmp_path):
+def test_check_fails_on_missing_results(tmp_path):
     ok, info = check_probe_results(tmp_path / 'nothing')
     assert not ok and info
 

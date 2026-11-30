@@ -72,6 +72,8 @@ def _golden():
 
 
 def test_scenario_set_unchanged():
+    if os.environ.get('UPDATE_GOLDEN') == '1':
+        pytest.skip('regenerating')
     assert sorted(_golden()) == NAMES, 'scenario set changed: regenerate with UPDATE_GOLDEN=1 and say why'
 
 
@@ -82,7 +84,7 @@ def test_golden_matches(name):
         pytest.skip('slow scale scenario: GOLDEN_SLOW=1')
     current = _norm(summarize(name))
     if update:
-        golden = _golden()
+        golden = {k: v for k, v in _golden().items() if k in NAMES}  # drop deleted scenarios
         golden[name] = current
         GOLDEN.write_text(json.dumps(golden, indent=1, sort_keys=True) + '\n')
         return
