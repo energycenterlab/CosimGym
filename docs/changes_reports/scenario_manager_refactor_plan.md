@@ -19,6 +19,10 @@
 - [ ] **R1a** — Estrazione `sync_planner`, `rl_setup` (nessun cambio di comportamento)
 - [ ] **R1b** — Estrazione `brokers`, `federate_launching`, `catalog_prep`, `run_metrics` (nessun cambio di comportamento)
 - [ ] **R2** — Fix dei difetti del codice spostato (F-06, F-07, F-08, F-20, F-21, F-22, F-23, F-24, F-25)
+- [ ] **R3** — Pulizia del codice morto e ottimizzazioni (proposte D-*/O-*, approvate dall'autore all'avvio della fase)
+
+Dopo tutte le fasi dei due piani: **S10** del piano di semantica (ricreare e aggiornare l'artifact «Review
+CosimGym»). R2 e R3 vanno fatte prima di S10.
 
 ---
 
@@ -62,8 +66,8 @@ Resta in `ScenarioManager.py`: `__init__`, `_logging_sys_setup`, `_setup_redis_c
 `_prune_empty_results_folder`, `_signal_handler`, `_emergency_cleanup`, `stop_federation`, `__enter__/__exit__`,
 `debug_cleanup`, `get_running_processes`, `main`, `_setup_multi_computer_scenario` (stub, vedi sotto).
 
-Il codice morto resta com'è in R1 (spostarlo è già un cambio sufficiente); in R2 si decide se rimuoverlo:
-`_offline_learning` (`pass`), `_setup_multi_computer_scenario` + `MultiComputerConfig`, helper di debug usati solo a mano.
+Il codice morto resta com'è in R1 (spostarlo è già un cambio sufficiente); pulizia e ottimizzazioni sono proposte in
+R3 (tabelle D-* e O-*).
 
 ---
 
@@ -127,9 +131,43 @@ Il codice morto resta com'è in R1 (spostarlo è già un cambio sufficiente); in
 | F-25 | TTL della config su Redis: almeno la durata prevista della run, oppure senza scadenza + cancellazione esplicita nel cleanup |
 
 - Riferimenti dettagliati: report di review «Review CosimGym» (artifact claude.ai dell'autore, 2026-11-27), tabella 2.1.
-- **Fatto quando**: ogni fix ha un test, regression suite verde; questo piano → `STATUS: DONE`; report
+- **Fatto quando**: ogni fix ha un test, regression suite verde.
+
+### R3 — Pulizia del codice morto e ottimizzazioni (proposte)
+
+Le voci sotto sono **proposte** emerse dall'analisi del codice (2026-11-30, conteggio dei riferimenti con grep su
+`src/`, `scripts/`, `tests/`, lettura dei punti caldi). All'avvio di R3 la sessione presenta la tabella all'autore e
+implementa solo le voci approvate, un commit per voce, ciascuna con un test o con l'evidenza che nessuno la usa.
+Le voci già coperte da fasi del piano di semantica sono indicate e non vanno duplicate.
+
+**Codice morto / da semplificare**
+
+| Id | Cosa | Evidenza | Proposta |
+|---|---|---|---|
+| D-1 | Multi-computer legacy: `_setup_multi_computer_scenario` (`:1177`, solo un log), chiamata commentata (`:956-958`), ramo `if self.config.multi_computer` nel broker gerarchico (`:1841`, solo un `logger.error`), `ScenarioConfig.multi_computer` / `multi_computer_config`, `MultiComputerConfig` (`config_dataclasses.py:732,755-756`) | nessuno scenario YAML né script usa `multi_computer`; l'esecuzione distribuita reale passa da `host:` + `deployment` (`RemoteExecutor`) | rimuovere tutto; con `extra='forbid'` sul blocco radice (o un validator) una chiave rimasta dà errore chiaro |
+| D-2 | `_offline_learning` (`:745`, `pass`) e i rami `run.mode: offline` / `mixed` in `_setup_scenario` (`:438-450`, con il bug F-09 della chiamata senza parentesi) | KNOWN_ISSUES §10: le modalità sono solo parsate; nessuno scenario le usa | rifiutare `offline`/`mixed` in validazione con un messaggio «non implementato» e togliere i rami; aggiornare §10 e `rl.md` |
+| D-3 | Wrapper duplicati della pulizia: `stop_federation` e `debug_cleanup` (0 chiamanti, entrambi chiamano solo `_emergency_cleanup` con un `print`), `stop_all_brokers` (0 chiamanti) | grep: nessun riferimento fuori dalla definizione | tenere un solo metodo pubblico `stop()` (usato da `__exit__`); eliminare gli altri |
+| D-4 | `get_running_processes` usato solo da `main()` per stampare un conteggio | `:2502` | sostituire con le metriche già raccolte (`process_counts`) |
+| D-5 | Commenti obsoleti e codice commentato: 23 righe tra TODO e codice commentato in `ScenarioManager.py`, commenti narrativi lunghi in `_setup_scenario` | lettura | togliere il codice commentato; trasformare i TODO ancora validi in voci di `docs/future_and_TODOs/` o in issue, eliminare quelli superati |
+| D-6 | `main()` usa `print` e inghiotte l'eccezione | `:2493-2520` | logging + codice d'uscita (la parte d'uscita è F-08 di R2) |
+
+**Ottimizzazioni**
+
+| Id | Cosa | Evidenza | Proposta |
+|---|---|---|---|
+| O-1 | `_federate_engine` (`:1522`) legge da Redis `catalog:index` e il documento del modello **per ogni federate** dentro il ciclo di `_assign_federate_rl_configs`; crea anche il client Redis durante il setup del timing | due round-trip per federate; scenari con migliaia di federate (`cs_s1_models_N30000`) | caricare una sola volta un'istantanea del catalogo (indice + documenti dei modelli usati) e passarla a `SyncPlanner` e a `catalog_prep` |
+| O-2 | `_assert_attr_spec_available` (`:1151`) rilegge `catalog:index` per ogni attributo RL | come O-1 | stessa istantanea di O-1 |
+| O-3 | `_enrich_dynamic_catalog_metadata` (`:1096`) fa un `set_json` per **istanza** (più `expire` separato, F-43) | N round-trip non atomici | pipeline Redis unica (`MULTI`/pipeline) |
+| O-4 | `_upload_config_on_redis` (`:990`) logga l'intera config con `pp.pformat` a livello INFO; ricostruisce il client Redis e ricalcola host/porta/db già calcolati in `_setup_redis_client` (`:332`) | log enorme con N grande; logica duplicata | config completa a DEBUG o scritta una volta in `logs/<scenario>/<ts>/config.json`; un solo helper di connessione basato su `utils.ports` |
+| O-5 | Grafo di dipendenza costruito due volte (`_validate_causality_cycles` e `_apply_auto_time_offsets`); Tarjan **ricorsivo** (`_compute_sccs`, `:1325`) | catene lunghe (> ~1000 federate in serie) superano il limite di ricorsione di Python | coperto da **S1/S2** del piano di semantica (grafo unico nel pianificatore, Tarjan iterativo): non duplicare qui |
+| O-6 | `_monitor_processes` (`:2213`) controlla i processi con `time.sleep(1)` | fino a 1 s morto a fine run, moltiplicato per gli scenari della suite | attesa sugli eventi di uscita (`multiprocessing.connection.wait` sui sentinel o `os.waitpid`) con timeout; bassa priorità |
+| O-7 | `_normalize_broker_and_core_configs` (208 righe) | lettura | spezzata già in R1b; qui solo eventuale semplificazione dopo i test |
+
+- **Fatto quando**: voci approvate implementate, regression suite verde, golden di R0 invariato (le voci non devono
+  cambiare il comportamento, salvo D-1/D-2 che rifiutano chiavi inutilizzate); questo piano → spuntare R3; report
   `docs/changes_reports/scenario_manager_refactor_changes.md` (cosa è stato spostato dove, scelte sullo stato
-  condiviso, problemi incontrati).
+  condiviso, voci D/O approvate e rifiutate con il motivo, problemi incontrati). `STATUS: DONE` dopo S10 del piano di
+  semantica.
 
 ## Documentazione (a fine R1b / R2)
 

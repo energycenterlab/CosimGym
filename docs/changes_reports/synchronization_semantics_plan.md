@@ -8,7 +8,6 @@
   se la fase lo richiede, `scenario_manager_refactor_plan.md`. Spunta le caselle della checklist **in questo file**
   quando una fase è verificata, e annota in `HANDOFF.md` cosa resta.
 - Le decisioni nella sezione «Decisioni prese» sono state discusse e approvate dall'autore: **non riaprirle**.
-  Le voci in «Da confermare» vanno chieste all'autore all'inizio della fase indicata.
 - Tutte le verifiche girano su `eclab-cloud1` (env `cosim_gym`, Redis/MinIO/Mosquitto via docker, EnergyPlus su PATH,
   SSH verso 127.0.0.1 già configurato: vedi `docs/developer_guide.md`). Nessuna verifica è stata fatta nella sessione
   che ha scritto il piano: HELICS non era disponibile.
@@ -29,9 +28,11 @@
 - [ ] **S7** — Startup sync: politiche di default `error`
 - [ ] **S8** — Migrazione dello schema YAML e dei 114 scenari
 - [ ] **S9** — Documentazione utente, `developer_guide`, `CLAUDE.md`, report `synchronization_semantics_changes.md`
+- [ ] **S10** — Ricreare e aggiornare l'artifact «Review CosimGym» (ultima fase di **entrambi** i piani)
 
-Ordine globale delle sessioni (con l'altro piano): R0 (+S0) → R1 → S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 → S9.
-R2 (fix del codice spostato, piano refactor) può andare in qualunque punto dopo R1.
+Ordine globale delle sessioni (con l'altro piano): R0 (+S0) → R1a → R1b → S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 →
+S9 → **S10**. R2 (fix del codice spostato) e R3 (pulizia e ottimizzazioni approvate) del piano refactor possono andare
+in qualunque punto dopo R1b, ma **prima** di S10.
 
 ---
 
@@ -120,17 +121,10 @@ divergono; (3) un `next_step` fuori da cicli esiste (`cs_s5_dt`, building→pid)
 | Perimetro | Inclusi: F-05, F-26, F-66, F-69, `RL_Federate`, startup sync con default `error`. |
 | Retrocompatibilità | Le chiavi vecchie si **rimuovono** e i 114 scenari si migrano nello stesso branch (niente alias deprecati). |
 | Scenari con `default_subscription_causality: next_step` (12) | Opzione (a) per tutti: si mantiene il comportamento attuale (`same_step` implicito), cioè la migrazione toglie quella riga. |
+| Doppio ritardo e risultati pubblicati | **Nessun flag legacy**: il ritardo 2 era un bug e si corregge per tutti. Il report delle modifiche elenca quali scenari dei paper (`cs_*`) hanno risultati prodotti col ritardo 2. |
+| `auto_offset.enabled` | **Rimossa**. Senza offset manuali gli offset si calcolano sempre (offset tutti 0 non sarebbero deterministici). Con `enabled` sparisce anche il blocco `auto_offset`: il passo diventa `synchronization.offset_step`. |
+| Report di review | A piani completati si ricrea e aggiorna l'artifact «Review CosimGym» (fase S10). |
 | Sequenza | Prima il refactor senza cambiare comportamento (piano refactor R0–R1), poi questa semantica nel modulo estratto. |
-
-## Da confermare (chiedere all'autore all'inizio della fase indicata)
-
-- **S1 — riproducibilità dei risultati pubblicati.** Correggere il doppio ritardo cambia la dinamica di tutti gli
-  scenari con loop rotti a mano (famiglie `cs_*`, `benchmark_scale_*`, RL lato impianto). Proposta: nessun flag
-  «legacy» (era un bug); annotare nel report delle modifiche quali risultati dei paper sono stati prodotti col ritardo 2.
-  Alternativa: un flag `synchronization.legacy_next_step_delay: true` solo per riprodurre run storiche.
-- **S8 — `auto_offset.enabled`.** Con gli offset manuali «tutti o nessuno», `enabled: false` produce offset tutti 0
-  (non deterministico). Proposta: rimuovere `enabled`, tenere solo `auto_offset.offset_step` (o spostarlo in
-  `synchronization.offset_step`).
 
 ---
 
@@ -143,13 +137,14 @@ synchronization:                 # blocco interamente facoltativo
   scheme: sequential             # sequential | parallel
   cycles: auto_break             # auto_break | error
   default_subscription_causality: same_step   # ora funziona davvero (F-05)
-  offset_step: 0.1               # passo degli offset automatici (vedi «Da confermare»)
+  offset_step: 0.1               # passo degli offset automatici (era auto_offset.offset_step)
   default_startup_sync: {...}    # invariato, ma missing/invalid_inputs_policy default "error" (S7)
 ```
 
 Per federate: `timing_configs.time_offset` (facoltativo, regola tutti-o-nessuno). Per sottoscrizione:
 `causality: same_step | next_step` (facoltativo; assente = default dello scenario).
-Rimosse: `validate_causality_cycles`, `auto_offset.override_existing_offsets` (e `auto_offset.enabled`, se confermato).
+Rimosse: `validate_causality_cycles` e l'intero blocco `auto_offset` (`enabled`, `override_existing_offsets`;
+`offset_step` spostato in `synchronization`).
 
 Campi **interni** scritti dal pianificatore nella config che va su Redis (non scrivibili da YAML: `exclude` o validazione
 che li rifiuta in input):
@@ -329,9 +324,11 @@ esecuzione con `sequential`; combinazione `parallel` + distribuito. Annotare i t
 
 ### S8 — Migrazione dello schema e degli scenari
 
-- Rimuovere `validate_causality_cycles`, `auto_offset.override_existing_offsets` (e `enabled` se confermato) da
-  `config_dataclasses.py` e da tutti gli YAML in `src/scenarios/` (114 al 2026-11-30) e nei generatori
-  (`scripts/scaling_study/`, se scrivono queste chiavi: cercare con grep).
+- Rimuovere `validate_causality_cycles` e il blocco `auto_offset` (`AutoOffsetConfig`; `offset_step` →
+  `SynchronizationConfig.offset_step`) da `config_dataclasses.py`, dal codice che li legge
+  (`sync_planner.py`) e da tutti gli YAML in `src/scenarios/` (114 al 2026-11-30). Anche i **generatori** di scenari
+  scrivono queste chiavi (verificato con grep): `scripts/scaling_study/gen_scenario.py`,
+  `src/scenarios/generate_s1_replicas.py`, `src/scenarios/generate_scale_benchmark.py`.
 - I 12 scenari con `default_subscription_causality: "next_step"`: togliere la riga (opzione (a): comportamento
   `same_step` invariato). Elenco: `bui0_fmu_test`, `bui0_heatingpower_DQN`, `bui0_setpoint_DQN`,
   `bui0_setpoint_DQN_rolling`, `bui0_setpoint_SAC`, `cs_s3_fmu`, `cs_s3_fmu_s42/43/44`, `cs_s5_fmu`,
@@ -346,9 +343,31 @@ esecuzione con `sequential`; combinazione `parallel` + distribuito. Annotare i t
   meccanismo = interno», livelli (default / causalità / offset manuali / scheme), `execution_plan`, esempi `cs_s0`.
 - `docs/user_guide/scenario_configuration/overview.md` (tabella chiavi), `docs/developer_guide.md` (dove trovare
   `execution_plan`, come leggere il log DEBUG del pianificatore), `CLAUDE.md` solo per le nuove chiavi di config.
-- Report `docs/changes_reports/synchronization_semantics_changes.md`; questo piano → `STATUS: DONE`.
+- Report `docs/changes_reports/synchronization_semantics_changes.md` (includere l'elenco degli scenari dei paper con
+  risultati prodotti col vecchio ritardo 2). Lo `STATUS: DONE` del piano si mette dopo S10.
 - `docs/future_and_TODOs/synchronization_causality_plan.md`: togliere le voci completate.
 - Ricordare in HANDOFF che il grafo graphify dei docs è da aggiornare (solo se l'autore lo chiede).
+
+### S10 — Ricreare e aggiornare l'artifact «Review CosimGym» (ultima fase di entrambi i piani)
+
+Il report di review da cui sono nati questi piani è un artifact claude.ai dell'autore, **non** un file del repo:
+titolo «Review CosimGym», URL `https://claude.ai/artifact/QZrzMW5kfyyHg68wCZo7cb` (HTML in italiano, analizzava
+`main@8d31c19`). Si fa solo quando tutte le fasi R0–R3 e S0–S9 sono spuntate.
+
+1. Leggere l'artifact con il tool `Artifact` (`action: read`, `url` sopra) e il file HTML salvato per intero.
+2. Ricontrollare **contro il codice** a HEAD del branch (non contro i piani) ogni voce:
+   - Parte 1: aggiornare le sezioni cambiate — 1.2/1.3/1.8 (pacchetto `src/core/orchestration/`), 1.4, 1.12 per intero
+     (nuova semantica, esempi A/B ricalcolati con i ritardi nuovi, `execution_plan`, `cycles`, `scheme`), 1.13;
+   - Parte 2: per ogni F-01…F-69 e G1…G11 lo stato attuale (**RISOLTO** con commit/fase, invariato, cambiato), le
+     voci nuove emerse durante l'implementazione, 2.2 (codice morto rimosso in R3), 2.4 (KNOWN_ISSUES a HEAD), 2.5,
+     2.6 (conteggi di test e scenari rieseguiti: suite completa su cloud1), 2.7 (priorità rimanenti), 2.8.
+   - Tenere struttura, lingua (italiano), legenda V/H e il formato `file:riga` (contro il nuovo commit, dichiarato
+     in testa).
+3. Ripubblicare **sullo stesso URL** (aggiornamento in place, non un nuovo artifact). L'HTML non va committato nel
+   repo (non è uno dei tipi di documento ammessi).
+4. Se la sessione non ha il tool `Artifact`, scrivere l'HTML aggiornato nello scratchpad, dirlo all'autore e
+   annotarlo in HANDOFF; la fase resta aperta finché l'artifact non è pubblicato.
+5. Solo allora i due piani passano a `STATUS: DONE`.
 
 ## Rischi e punti aperti
 
@@ -357,4 +376,5 @@ esecuzione con `sequential`; combinazione `parallel` + distribuito. Annotare i t
   controllo di coerenza (S1) e forse per S5.
 - L'euristica è validata su due sole topologie di ciclo: i test sintetici di S2 coprono il resto; l'`execution_plan` e
   il warning permettono all'utente di verificare e, se serve, imporre un `next_step` esplicito.
-- Correggere il doppio ritardo cambia i risultati degli scenari dei paper (vedi «Da confermare», S1).
+- Correggere il doppio ritardo cambia i risultati degli scenari dei paper (deciso: nessun flag legacy; il report
+  delle modifiche li elenca).

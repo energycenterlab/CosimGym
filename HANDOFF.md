@@ -18,8 +18,11 @@ by point with the author. All design decisions are recorded in the two plans.
 Branch **`ScenarioManager-refactoring`**, created from `origin/main@7143710` (includes the merged EnergyPlus model;
 `src/core` and `src/utils` identical to `8d31c19`). Docs only, committed and pushed:
 
-- `docs/changes_reports/scenario_manager_refactor_plan.md` — phases R0, R1a, R1b, R2, with checklist.
-- `docs/changes_reports/synchronization_semantics_plan.md` — phases S0–S9, with checklist, decisions, open points.
+- `docs/changes_reports/scenario_manager_refactor_plan.md` — phases R0, R1a, R1b, R2, R3 (dead-code cleanup and
+  optimizations D-1…D-6 / O-1…O-7, proposed with evidence: the author approves items at the start of R3).
+- `docs/changes_reports/synchronization_semantics_plan.md` — phases S0–S10 with checklist and decisions. S10 (last of
+  both plans): recreate and update the author's «Review CosimGym» artifact
+  (`https://claude.ai/artifact/QZrzMW5kfyyHg68wCZo7cb`) in place, re-verified against the code.
 - `docs/future_and_TODOs/synchronization_causality_plan.md` — rewritten as type-3 with only out-of-scope future work
   (iterative loops, event-driven, feedthrough metadata, RL phase metadata, planner UX). Its old content (F-05 fix,
   auto-relax) is superseded by the semantics plan.
@@ -27,7 +30,9 @@ Branch **`ScenarioManager-refactoring`**, created from `origin/main@7143710` (in
 - `docs/KNOWN_ISSUES.md` — new §16 (`next_step` delays two ticks on feedback edges), §17 (silent sync config
   errors); §4 extended (Adelaide dangling subscription target); §8 pointer updated.
 
-Implementation order: **R0 (+S0) → R1a → R1b → S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 → S9**; R2 any time after R1b.
+Implementation order: **R0 (+S0) → R1a → R1b → S1 → … → S9 → S10**; R2 and R3 any time after R1b, before S10.
+Author decisions taken after the first draft: no legacy flag for the old two-tick delay; `auto_offset` block removed
+(`offset_step` moves to `synchronization`).
 Each session reads both plans, ticks the checklist inside the plan and rewrites this file.
 
 ## What worked
@@ -46,8 +51,7 @@ Each session reads both plans, ticks the checklist inside the plan and rewrites 
 
 ## Next steps
 
-1. Author: review the two plans. Points to confirm when the phase starts: S1 (no legacy flag for the old two-tick
-   delay?), S8 (remove `auto_offset.enabled`?).
+1. Author: review the two plans (no open decision left except the R3 item approvals).
 2. First implementation session on `eclab-cloud1`: `git fetch origin && git checkout ScenarioManager-refactoring`,
    then R0 + S0.
 3. Still open from the EnergyPlus-model session (not touched here): numerical FMU vs `eplus_model` comparison on BUI0
