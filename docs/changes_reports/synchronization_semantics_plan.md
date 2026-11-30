@@ -1,4 +1,4 @@
-**STATUS: PLANNED** — nessuna fase iniziata. Branch: `ScenarioManager-refactoring`. Prerequisito: `scenario_manager_refactor_plan.md` fasi R0–R1 completate (la fase S0 di questo piano si può fare nella stessa sessione di R0).
+**STATUS: IN CORSO** — S0 fatta (2026-11-30). Branch: `ScenarioManager-refactoring`. Prerequisito: `scenario_manager_refactor_plan.md` fasi R0–R1 completate (la fase S0 di questo piano si può fare nella stessa sessione di R0).
 
 # Piano — Semantica di sincronizzazione deterministica (causalità, ordine, cicli)
 
@@ -18,7 +18,7 @@
 
 ## Checklist
 
-- [ ] **S0** — Scenario di misura del ritardo per arco (`KNOWN_FAIL`) + misura della semantica HELICS a pari tempo
+- [x] **S0** — Scenario di misura del ritardo per arco (`KNOWN_FAIL`) + misura della semantica HELICS a pari tempo
 - [ ] **S1** — Causalità risolta una volta e persistita; meccanismo per arco (ordine vs staging); fix del doppio ritardo
 - [ ] **S2** — `cycles: auto_break | error` con euristica sorgente/pozzo + log DEBUG + `execution_plan`
 - [ ] **S3** — Offset manuali per esperti: regola «tutti o nessuno», validazione contro le causalità
@@ -242,6 +242,30 @@ Se nessuna delle due è verificabile, S5 si ferma e la modalità va nei follow-u
 - **Output da annotare in HANDOFF e in questo piano**: ritardi misurati per (a)–(e); esito di (e) (decide S5); se
   `helicsInputLastUpdateTime` esiste nella versione di HELICS dell'env.
 - **Fatto quando**: la misura conferma (o smentisce, e allora il piano va rivisto prima di S1) il ritardo 2 di (c).
+
+**Risultati S0 (2026-11-30, `eclab-cloud1`, pyhelics 3.6.1, 5 run identici)**: la misura conferma il piano, nessuna
+smentita. Scenario `sync_delay_probe` (11 federate `sync_probe`, un modello additivo nuovo che pubblica il proprio tempo
+simulato `t_sim`; ritardo = `t_sim` del consumatore − valore ricevuto, in regime t ≥ 40 s). Checker:
+`tests/test_sync_semantics.py` (`python tests/test_sync_semantics.py` stampa la tabella; `check_probe_results` è il
+post-check della suite; `sync_delay_probe` è in `KNOWN_FAIL`).
+
+| Caso | Arco | Ritardo misurato |
+|---|---|---|
+| (a) | `same_step` in avanti | 0 tick |
+| (b) | `next_step` in avanti | 1 tick |
+| (c) | `next_step` all'indietro (ciclo a 3) | **2 tick** (conferma KNOWN_ISSUES §16); i due archi `same_step` della catena: 0 |
+| (d) | lento (15 s) → veloce, `same_step` | 0–14 s (zero-order hold: `t mod 15`) |
+| (d) | lento → veloce, `next_step` | 1–15 s |
+| (d) | veloce → lento, `same_step` | 0 |
+| (d) | veloce → lento, `next_step` | 15 s (un tick del lento) |
+| (e) | offset manuale uguale (0.1), `same_step` | **1 tick**: HELICS **non** consegna il valore dello stesso istante |
+| (e) | offset uguale, `next_step` (entrambe le direzioni) | **2 tick** |
+
+- (e) è stabile (identico in 5 run su 5) → per S5 `scheme: parallel` non può contare su `same_step` a offset uguale:
+  un arco `same_step` fra federate allo stesso istante costa un tick; va trattato come tale (o vietato) in S5.
+- `helicsInputLastUpdateTime` **esiste** in pyhelics 3.6.1 (`hasattr` vero) → il rischio del piano è risolto.
+- Aggiunte fuori dal piano: modello `sync_probe` (`src/models/model_catalog/physical_models/sync_probe.py`, voce in
+  `catalog.yaml`; additivo, nessun comportamento esistente cambia). Il catalogo del Redis condiviso è stato ricaricato.
 
 ### S1 — Causalità persistita e meccanismo per arco
 

@@ -15,7 +15,7 @@
 
 ## Checklist
 
-- [ ] **R0** — Test di caratterizzazione + golden della config normalizzata (+ S0 del piano di semantica)
+- [x] **R0** — Test di caratterizzazione + golden della config normalizzata (+ S0 del piano di semantica)
 - [ ] **R1a** — Estrazione `sync_planner`, `rl_setup` (nessun cambio di comportamento)
 - [ ] **R1b** — Estrazione `brokers`, `federate_launching`, `catalog_prep`, `run_metrics` (nessun cambio di comportamento)
 - [ ] **R2** — Fix dei difetti del codice spostato (F-06, F-07, F-08, F-20, F-21, F-22, F-23, F-24, F-25)
@@ -94,6 +94,13 @@ R3 (tabelle D-* e O-*).
 - **Verifica**: `conda run -n cosim_gym python -m pytest tests -q`; regression suite completa come riferimento
   (annotare in HANDOFF gli esiti per confrontarli dopo R1).
 - **Fatto quando**: test nuovi verdi a HEAD, golden generato e committato.
+- **Esito (2026-11-30)**: 4 file di test + `tests/sm_harness.py` (helper condivisi: `FakeRedis` costruito da `catalog.yaml`,
+  `make_manager`, `scenario()`) + `tests/test_scenario_manager_golden.py` / `tests/scenario_manager_golden.json`
+  (115 scenari: i 114 del piano + `sync_delay_probe`). Il golden test è parametrizzato per scenario; i tre scenari di
+  scala con YAML da 14–42 MB (`cs_s1_models_N10000`, `N30000`, `N30000_distributed`, ~3 min di parsing) sono saltati
+  salvo `GOLDEN_SLOW=1` (da eseguire prima di ogni merge di R1/R2/R3); le liste di target oltre 2000 caratteri sono
+  registrate come lunghezza + sha256. Nessuno scenario va in errore nel setup. Rigenerazione:
+  `UPDATE_GOLDEN=1 [GOLDEN_SLOW=1] pytest tests/test_scenario_manager_golden.py`.
 
 ### R1a — `sync_planner` e `rl_setup`
 

@@ -1,0 +1,415 @@
+# Synchronization delay probe (S0 of docs/changes_reports/synchronization_semantics_plan.md).
+#
+# Every federate runs `sync_probe`: it publishes its simulated time (t_sim = tick * real_period) and
+# stores what it receives on in_1 / in_2 (sentinel -1 until a value arrives). The per-edge delay is
+# (consumer t_sim - received value). Checked by tests/test_sync_semantics.py.
+#
+#   (a) p_a -> p_b.in_1  same_step, forward                 expected delay 0
+#   (b) p_a -> p_b.in_2  next_step, forward                 expected delay 1 tick
+#   (c) p_x -> p_y -> p_z same_step, p_z -> p_x.in_1 next_step (backward edge, 3-federate cycle)
+#                                                           expected 1 tick; measured 2 until S1
+#   (d) multi-rate 1:15, both directions, same_step + next_step (zero-order hold)
+#   (e) p_e1 / p_e2 with the SAME manual offset: measures what HELICS delivers at equal time
+#       (reported, never asserted: the outcome decides the `parallel` scheme of S5)
+
+version: "1.0.0"
+name: "sync_delay_probe"
+scenario_description: "Measures the delay of same_step / next_step edges (forward, backward in a cycle, multi-rate, equal offsets)."
+
+start_time: "2024-01-01T00:00:00"
+end_time: "2024-01-01T00:02:00"
+log_level: INFO
+
+memory_config:
+  batch_size: 1000
+  attrs: ["t_sim", "in_1", "in_2"]
+  sink: json
+
+synchronization:
+  auto_offset:
+    enabled: true
+    offset_step: 0.1
+    override_existing_offsets: false
+  default_subscription_causality: "same_step"
+  validate_causality_cycles: true
+
+federations:
+  federation_1:
+    broker_config:
+      core_type: "tcp"
+      host: "localhost"
+      federates: 11
+      log_level: INFO
+
+    federate_configs:
+      p_a:
+        name: "p_a"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes: []
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_b:
+        name: "p_b"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_a.0/t_sim]
+              causality: "same_step"
+            - key: "in_2"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_a.0/t_sim]
+              causality: "next_step"
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_x:
+        name: "p_x"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_z.0/t_sim]
+              causality: "next_step"
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_y:
+        name: "p_y"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_x.0/t_sim]
+              causality: "same_step"
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_z:
+        name: "p_z"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_y.0/t_sim]
+              causality: "same_step"
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_slow1:
+        name: "p_slow1"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 15
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes: []
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_fast1:
+        name: "p_fast1"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_slow1.0/t_sim]
+              causality: "same_step"
+            - key: "in_2"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_slow1.0/t_sim]
+              causality: "next_step"
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_fast2:
+        name: "p_fast2"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes: []
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_slow2:
+        name: "p_slow2"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 15
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_fast2.0/t_sim]
+              causality: "same_step"
+            - key: "in_2"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_fast2.0/t_sim]
+              causality: "next_step"
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_e1:
+        name: "p_e1"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+          time_offset: 0.1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_e2.0/t_sim]
+              causality: "same_step"
+            - key: "in_2"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_e2.0/t_sim]
+              causality: "next_step"
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_e2:
+        name: "p_e2"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+          time_offset: 0.1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_e1.0/t_sim]
+              causality: "next_step"
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+

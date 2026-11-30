@@ -201,7 +201,7 @@ a cycle) the consumer at tick *k* uses the value of *k−2*. Example: `cs_s0_bas
 Affects every scenario whose loops are broken by hand (`cs_*`, `benchmark_scale_*`, `bui_hp_test_base`,
 `pv_batt_test_base`, `distributed_demo*`). Not affected: the RL agent's own `next_step` observations
 (`RL_Federate` consumes the staged value immediately). A `next_step` on a forward edge (producer earlier in the
-tick) is correct. Found by code reading, not yet measured with a run.
+tick) is correct. Measured 2026-11-30 with the `sync_delay_probe` scenario: delay 2 ticks on the feedback edge.
 
 - **Fix:** S0 (measurement scenario, tracked in `KNOWN_FAIL`) and S1 of
   `docs/changes_reports/synchronization_semantics_plan.md`: one mechanism per edge (order or staging).

@@ -100,7 +100,11 @@ KNOWN_FAIL = {
     "pv_batt_SAC":                            "zmq auto-port alloc ignores port+1 -> 2-broker RL collision",
     "simple_test_rlagent":                    "RL_Simple_Agent catalog model is a non-functional skeleton (env_step missing)",
     "Adelaide_test":                          "missing MinIO FMU object PCMA_1_0_control_2022.fmu (data/infra)",
+    "sync_delay_probe":                       "next_step delays 2 ticks on feedback edges (KNOWN_ISSUES §16; fixed in S1)",
 }
+
+# Scenarios whose exit code is not enough: a post-run check on results/<tmp_name>/ decides PASS/FAIL.
+POST_CHECK = {"sync_delay_probe": "check_probe_results"}
 
 # --- need the real remote machines; only with RUN_CLOUD=1 --------------------
 CLOUD_OPTIONAL = [
@@ -208,6 +212,12 @@ def run_scenario(name):
     t0 = time.time()
     try:
         ok, info = _once()
+        if ok and name in POST_CHECK:
+            sys.path.insert(0, str(ROOT / "tests"))
+            import test_sync_semantics
+            runs = sorted((ROOT / "results" / tmp_name).glob("*"))
+            ok, info = (getattr(test_sync_semantics, POST_CHECK[name])(runs[-1]) if runs
+                        else (False, "no results written"))
         if not ok and info == "PORT":
             time.sleep(4)
             ok, info = _once()

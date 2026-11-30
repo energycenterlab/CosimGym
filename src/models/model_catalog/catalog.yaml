@@ -3129,3 +3129,48 @@ models:
     parameters: {}
     inputs: {}
     outputs: {}
+  sync_probe:
+    class_name: SyncProbe
+    module_path: models.model_catalog.physical_models.sync_probe
+    version: 1.0.0
+    description: Test probe for synchronization semantics. Publishes its own simulated time
+      (tick * real_period, seconds) and records what it receives, so the per-edge delay of
+      same_step/next_step links can be measured (scenario sync_delay_probe).
+    author: Pietro Rando Mazzarino
+    domain: testing
+    category: physical_model
+    tags:
+    - test
+    - synchronization
+    dependencies: []
+    time_step: 60
+    max_time_step: 3600
+    min_time_step: 1
+    user_defined: {}
+    parameters: {}
+    inputs:
+      in_1:
+        type: float
+        default_value: -1.0
+        description: First received probe time (sentinel -1 until a value arrives)
+        unit: s
+        required: false
+        tags:
+        - probe
+      in_2:
+        type: float
+        default_value: -1.0
+        description: Second received probe time (sentinel -1 until a value arrives)
+        unit: s
+        required: false
+        tags:
+        - probe
+    outputs:
+      t_sim:
+        type: float
+        default_value: 0.0
+        description: Simulated time of the producing step, tick * real_period
+        unit: s
+        required: true
+        tags:
+        - probe
