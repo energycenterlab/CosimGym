@@ -49,9 +49,10 @@ committed locally, **not pushed** (the author must approve the push).
 
 ## Next steps
 
-1. **Author decision pending:** run the full regression suite (long) to record the R1 reference outcomes here — NOT run yet
-   (the author asked to be asked first). Until then the reference is only: pytest green + `sync_delay_probe` xfail.
-2. Author: approve pushing `ScenarioManager-refactoring`.
+1. **R1 reference (run 2026-11-30 on HEAD f6a752a, EnergyPlus 23.1.0 on PATH):** full `tests/regression_suite.py` →
+   **46 passed, 0 FAILED, 5 xfail** (xfail = pv_batt_DQN, pv_batt_SAC, simple_test_rlagent, Adelaide_test, sync_delay_probe).
+   Any change in R1+ must keep exactly this; `sync_delay_probe` flipping to UNEXPECTED-PASS is expected only after S1.
+2. Author commits/pushes `ScenarioManager-refactoring` themselves (push not approved to Claude).
 3. Next phase: **R1a** (`sync_planner` + `rl_setup` in `src/core/orchestration/`), tests of R0 only change imports; golden must stay identical
    (also with `GOLDEN_SLOW=1`).
 4. Open from before (untouched): FMU vs `eplus_model` numeric comparison; `burn_in_days` default; KNOWN_ISSUES §5 stale;
