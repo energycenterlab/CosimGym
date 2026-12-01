@@ -73,7 +73,7 @@ the wide fit.
   prefix; see `docs/user_guide/scenario_configuration/federation.md` (multi-federation) and `simple_test_multifederations.yaml`).
 - **Bipartite by construction.** Every wiring splits federates into a disjoint
   publisher side `P` and subscriber side `S`; a federate is never both. This is not
-  cosmetic: `ScenarioManager._validate_causality_cycles()` **raises RuntimeError** on any
+  cosmetic: `SyncPlanner._validate_causality_cycles()` **raises RuntimeError** on any
   `same_step` dependency cycle (non-iterative HELICS time requests cannot resolve one),
   so a naive all-to-all with `causality: same_step` would abort before tick 1. Bipartite
   wiring is acyclic for every pattern, which keeps `causality` an independently

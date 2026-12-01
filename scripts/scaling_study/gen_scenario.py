@@ -36,7 +36,7 @@ Phase-D additions — data-exchange wiring knobs"):
     edge pattern (1to1/1toN/Nto1/all2all), and `--msg-width`/`--freq`/
     `--causality` size and pace the exchanged payload. The wiring is always
     bipartite — a federate is never both publisher and subscriber — which
-    keeps every pattern acyclic; `ScenarioManager._validate_causality_cycles()`
+    keeps every pattern acyclic; `SyncPlanner._validate_causality_cycles()`
     would otherwise raise on a cyclic `same_step` graph before tick 1. This
     layer targets the catalog's `exchange_dummy` model (`payload` output /
     `payload_in` input, both HELICS `vector`); the derived edge count
@@ -233,7 +233,7 @@ def compute_exchange_edges(names_by_fed, args):
     Bipartite by construction: every (P, S) pair below is disjoint and
     acyclic (intra_fed splits one federation in half; cross_fed/cross_machine
     only ever point from federation f+1 back to federation f, never wrapping).
-    This matters beyond style -- ScenarioManager._validate_causality_cycles()
+    This matters beyond style -- SyncPlanner._validate_causality_cycles()
     raises RuntimeError on any same_step dependency cycle, so a cyclic wiring
     would abort the run outright, and would force next_step everywhere,
     confounding --causality as an independent knob. --F/--N preconditions

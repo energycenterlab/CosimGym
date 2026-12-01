@@ -105,6 +105,8 @@ ssh -L 8052:localhost:8052 <you>@<server>   # view a server's dashboard from you
 | **Regression suite** (pre-merge gate) | `conda run -n cosim_gym python tests/regression_suite.py` | services up + SSH to `127.0.0.1` |
 | Suite + real remote machines | `RUN_CLOUD=1 conda run -n cosim_gym python tests/regression_suite.py` | the cloud machines reachable |
 
+Where the code under test lives: timing/sync planning in `src/core/orchestration/sync_planner.py` (`SyncPlanner`), RL setup in `src/core/orchestration/rl_setup.py` (`RLScenarioBuilder`); `ScenarioManager` keeps thin wrappers. Tests build a planner with `planner(cfg)` from `tests/sm_harness.py`.
+
 The regression suite runs pytest, then 50 scenarios (one per feature + feature combinations),
 each **shortened on a temporary copy** (1 simulated hour, 2 RL episodes, auto ports) so your
 YAML files are never touched. Reading the result:

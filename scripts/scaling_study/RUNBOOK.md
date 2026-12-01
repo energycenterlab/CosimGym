@@ -253,7 +253,7 @@ $PY /tmp/gen_ref.py --F 2 --N 4 --M 4 --work 1000 --out /tmp/ref.yaml
 ```
 
 > Keep wiring **bipartite** (publishers and subscribers disjoint). CosimGym rejects
-> `same_step` dependency cycles outright — `ScenarioManager._validate_causality_cycles()`
+> `same_step` dependency cycles outright — `SyncPlanner._validate_causality_cycles()`
 > raises — so a cyclic topology aborts before tick 1 and forces you into
 > `next_step`, which then contaminates the causality comparison.
 

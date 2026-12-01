@@ -9,7 +9,7 @@ Run: pytest tests/test_scenario_manager_sync.py -v
 """
 import pytest
 
-from sm_harness import make_manager, scenario
+from sm_harness import planner, scenario
 from core.ScenarioManager import reset_in_federate_ticks
 from utils.config_dataclasses import StartupSyncConfig
 
@@ -35,7 +35,7 @@ def chain():
 
 class TestTargets:
     def setup_method(self):
-        self.m = make_manager(scenario(chain()))
+        self.m = planner(scenario(chain()))
 
     def test_flatten_forms(self):
         f = self.m._flatten_targets
@@ -46,7 +46,7 @@ class TestTargets:
 
     def test_resolve_three_forms_and_unresolved(self):
         cfg = scenario({'f1': {'a': {}, 'x': {}}, 'f2': {'b': {}, 'x': {}}})
-        m = make_manager(cfg)
+        m = planner(cfg)
         nodes = {(fn, n) for fn, f in cfg.federations.items() for n in f.federate_configs}
         lookup = {}
         for n in nodes:
@@ -62,16 +62,16 @@ class TestTargets:
 
     def test_unresolved_target_is_silently_dropped(self):  # KNOWN_ISSUES §17
         cfg = scenario({'f1': {'a': {'subscribes': [sub('in_1', 'ghost.0/t_sim')]}}})
-        _, adj, _, edges = make_manager(cfg)._build_federate_dependency_graph()
+        _, adj, _, edges = planner(cfg)._build_federate_dependency_graph()
         assert edges == {} and adj == {('f1', 'a'): set()}
 
     def test_self_edge_ignored_and_graph_edges(self):
         cfg = scenario({'f1': {'a': {'subscribes': [sub('in_1', 'a.0/t_sim')]},
                                'b': {'subscribes': [sub('in_1', 'a.0/t_sim', 'next_step')]}}})
-        _, adj, indeg, edges = make_manager(cfg)._build_federate_dependency_graph()
+        _, adj, indeg, edges = planner(cfg)._build_federate_dependency_graph()
         assert edges == {(('f1', 'a'), ('f1', 'b')): {'next_step'}}
         assert indeg[('f1', 'b')] == 1
-        _, adj2, _, edges2 = make_manager(cfg)._build_federate_dependency_graph(include_next_step=False)
+        _, adj2, _, edges2 = planner(cfg)._build_federate_dependency_graph(include_next_step=False)
         assert edges2 == {}
 
     def test_normalize_causality(self):
@@ -83,7 +83,7 @@ class TestTargets:
         cfg = scenario(chain(), synchronization={'default_subscription_causality': 'next_step'})
         # FedSubscription.causality defaults to 'same_step' in the schema, so the scenario default never applies.
         assert cfg.federations['f1'].federate_configs['b'].connections.subscribes[0].causality == 'same_step'
-        _, _, _, edges = make_manager(cfg)._build_federate_dependency_graph()
+        _, _, _, edges = planner(cfg)._build_federate_dependency_graph()
         assert set().union(*edges.values()) == {'same_step'}
 
 
@@ -97,25 +97,25 @@ def cycle(c_back=None):
 
 class TestCycles:
     def test_sccs(self):
-        m = make_manager(scenario(cycle()))
+        m = planner(scenario(cycle()))
         nodes, adj, _, _ = m._build_federate_dependency_graph()
         comps = m._compute_sccs(nodes, adj)
         assert [sorted(c) for c in comps if len(c) > 1] == [[('f1', 'x'), ('f1', 'y'), ('f1', 'z')]]
 
     def test_same_step_cycle_raises(self):
         with pytest.raises(RuntimeError, match='same_step dependency cycles'):
-            make_manager(scenario(cycle()))._validate_causality_cycles()
+            planner(scenario(cycle()))._validate_causality_cycles()
 
     def test_next_step_edge_breaks_cycle(self):
-        make_manager(scenario(cycle('next_step')))._validate_causality_cycles()
+        planner(scenario(cycle('next_step')))._validate_causality_cycles()
 
     def test_validation_can_be_disabled(self):
         cfg = scenario(cycle(), synchronization={'validate_causality_cycles': False})
-        make_manager(cfg)._validate_causality_cycles()
+        planner(cfg)._validate_causality_cycles()
 
     def test_cycle_raises_from_timing_setup(self):
         with pytest.raises(RuntimeError):
-            make_manager(scenario(cycle()))._scenario_setup_timing_vars()
+            planner(scenario(cycle()))._scenario_setup_timing_vars()
 
 
 # ------------------------------------------------------------------ auto offsets
@@ -123,7 +123,7 @@ class TestCycles:
 class TestAutoOffsets:
     def apply(self, spec, **sync):
         cfg = scenario(spec, synchronization=sync or None)
-        make_manager(cfg)._apply_auto_time_offsets()
+        planner(cfg)._apply_auto_time_offsets()
         return cfg
 
     def test_chain(self):
@@ -162,7 +162,7 @@ class TestTimingVars:
     def test_period_stop_delta(self):
         spec = {'f1': {'a': {'real_period': 60}, 'b': {'real_period': 180}}}
         cfg = scenario(spec, horizon_s=7200)
-        m = make_manager(cfg)
+        m = planner(cfg)
         m._scenario_setup_timing_vars()
         t = timing(cfg)
         assert m.min_real_period == 60 and m.duration_time == 7200
@@ -173,13 +173,13 @@ class TestTimingVars:
 
     def test_non_divisor_period_is_truncated_F26(self):
         cfg = scenario({'f1': {'a': {'real_period': 60}, 'b': {'real_period': 90}}}, horizon_s=7200)
-        make_manager(cfg)._scenario_setup_timing_vars()
+        planner(cfg)._scenario_setup_timing_vars()
         assert timing(cfg)['b'].time_period == 1  # int(90/60): silently wrong, no error (F-26)
 
     def test_startup_sync_default_copied_unless_explicit(self):
         cfg = scenario(chain(), synchronization={'default_startup_sync': {'missing_inputs_policy': 'error'}})
         cfg.federations['f1'].federate_configs['a'].startup_sync = StartupSyncConfig(enabled=False)
-        make_manager(cfg)._apply_startup_sync_defaults()
+        planner(cfg)._apply_startup_sync_defaults()
         feds = cfg.federations['f1'].federate_configs
         assert feds['a'].startup_sync.enabled is False
         assert feds['b'].startup_sync.missing_inputs_policy == 'error'

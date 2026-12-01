@@ -135,7 +135,7 @@ these global keys between federations, so the same bare key resolves across the 
 > `physics_federation.spring.0/position` does not raise — it simply matches no published
 > key, and the subscription sits at its default value for the whole run. (The
 > federation-qualified form *is* accepted in one unrelated place:
-> `ScenarioManager._resolve_target_federate_node` understands it when building the
+> `SyncPlanner._resolve_target_federate_node` (`src/core/orchestration/sync_planner.py`) understands it when building the
 > `auto_offset` dependency graph. That never reaches the HELICS bind.) The dotted
 > `<federation>.<federate>.<instance>.<variable>` form belongs to RL observation/action
 > keys — a different namespace, see

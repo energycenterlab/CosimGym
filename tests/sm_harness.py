@@ -49,6 +49,11 @@ def make_manager(config: ScenarioConfig, redis=None) -> ScenarioManager:
     return mgr
 
 
+def planner(config: ScenarioConfig, redis=None):
+    """The SyncPlanner of a manager built by make_manager (same config, logger, run window, engine lookup)."""
+    return make_manager(config, redis)._sync_planner()
+
+
 def scenario(federates, *, synchronization=None, rl=None, name='t', horizon_s=3600, brokers=None, federate_extra=None):
     """ScenarioConfig from {federation: {federate: {real_period, subscribes: [(key, targets, causality)], time_offset}}}."""
     feds = {}

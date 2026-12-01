@@ -1,4 +1,4 @@
-**STATUS: PLANNED** — nessuna fase iniziata. Branch: `ScenarioManager-refactoring`. Il piano di semantica
+**STATUS: IN CORSO** — R0 e R1a fatte (2026-11-30). Branch: `ScenarioManager-refactoring`. Il piano di semantica
 (`synchronization_semantics_plan.md`) parte dopo R1 e lavora nel modulo `sync_planner.py` creato qui.
 
 # Piano — Modularizzazione di `ScenarioManager`
@@ -16,7 +16,7 @@
 ## Checklist
 
 - [x] **R0** — Test di caratterizzazione + golden della config normalizzata (+ S0 del piano di semantica)
-- [ ] **R1a** — Estrazione `sync_planner`, `rl_setup` (nessun cambio di comportamento)
+- [x] **R1a** — Estrazione `sync_planner`, `rl_setup` (nessun cambio di comportamento)
 - [ ] **R1b** — Estrazione `brokers`, `federate_launching`, `catalog_prep`, `run_metrics` (nessun cambio di comportamento)
 - [ ] **R2** — Fix dei difetti del codice spostato (F-06, F-07, F-08, F-20, F-21, F-22, F-23, F-24, F-25)
 - [ ] **R3** — Pulizia del codice morto e ottimizzazioni (proposte D-*/O-*, approvate dall'autore all'avvio della fase)
@@ -109,6 +109,16 @@ R3 (tabelle D-* e O-*).
 - Aggiornare i test di R0 perché chiamino i nuovi moduli **senza cambiare le asserzioni** (il diff dei test deve
   essere solo di import/costruzione).
 - **Fatto quando**: pytest verde, golden identico, regression suite con gli stessi esiti di R0.
+
+- **Esito (2026-11-30)**: `sync_planner.py` (`SyncPlanner` + `reset_in_federate_ticks`, ri-esportata) e `rl_setup.py`
+  (`RLScenarioBuilder`) creati, righe spostate alla lettera. Import a senso unico: `sync_planner` importa `rl_setup`
+  (il pianificatore costruisce il builder con `rl_builder()`; il builder riceve `normalize_causality` come callable).
+  `ScenarioManager` conserva wrapper sottili con gli stessi nomi (`_scenario_setup_timing_vars`, `_create_RL_federation`,
+  `_modify_config_for_*`, `_offline_learning`) che creano la classe al momento della chiamata con `start_time`/`end_time`
+  correnti; `end_time` riscritto dal builder è riletto dal manager. `_federate_engine` resta nel manager (Redis lazy) e
+  arriva al pianificatore come `engine_of`. `duration_time`/`min_real_period` sono ricopiati sul manager. Diff dei test:
+  solo `make_manager(...)` → `planner(...)` in `test_scenario_manager_sync.py` + helper `planner` in `sm_harness.py`;
+  golden e `test_scenario_manager_golden.py` invariati.
 
 ### R1b — `brokers`, `federate_launching`, `catalog_prep`, `run_metrics`
 

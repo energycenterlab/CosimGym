@@ -107,7 +107,7 @@ or `import ray` segfaults (exit 139). Repro: `python -c "import helics, torch"` 
 
 Setting `default_subscription_causality: next_step` has no effect: `FedSubscription.causality`
 already defaults to `"same_step"` (`src/utils/config_dataclasses.py:184`), so
-`_normalize_subscription_causality` (`src/core/ScenarioManager.py:1255`) never falls back
+`SyncPlanner._normalize_subscription_causality` (`src/core/orchestration/sync_planner.py`) never falls back
 to the scenario default.
 
 - **Workaround:** set `causality:` on each subscription.

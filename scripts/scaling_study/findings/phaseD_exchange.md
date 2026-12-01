@@ -178,7 +178,7 @@ zero-compute model. Concrete follow-up: repeat the causality cells with
 ## 7. Structural limits found (not performance — hard walls)
 
 1. **`same_step` dependency cycles are forbidden.**
-   `ScenarioManager._validate_causality_cycles()` raises `RuntimeError` on any
+   `SyncPlanner._validate_causality_cycles()` raises `RuntimeError` on any
    `same_step` strongly-connected component (non-iterative HELICS time requests
    cannot resolve one). A fully-coupled all-to-all topology is therefore
    *unrepresentable* without marking at least one edge `next_step`. All Phase-D
