@@ -16,7 +16,7 @@ PORTS = [23400, 23401, 23402, 23403]
 
 def normalized(spec, ports=PORTS, **kw):
     cfg = scenario(spec, **kw)
-    m = make_manager(cfg)
+    m = make_manager(cfg).brokers
     asked = []
     m._get_n_available_tcp_ports = lambda n, exclude_ports=None: asked.append((n, set(exclude_ports or []))) or [p for p in ports if p not in (exclude_ports or ())][:n]
     m._normalize_broker_and_core_configs()
@@ -50,7 +50,7 @@ class TestSingleFederation:
     def test_federate_count_mismatch_raises_in_manager_if_config_mutated(self):  # second line of defense
         cfg = scenario({'f1': {'a': {}}})
         cfg.federations['f1'].broker_config.federates = 3
-        m = make_manager(cfg)
+        m = make_manager(cfg).brokers
         m._get_n_available_tcp_ports = lambda n, exclude_ports=None: PORTS[:n]
         with pytest.raises(ValueError, match='does not match the 1 federate'):
             m._normalize_broker_and_core_configs()

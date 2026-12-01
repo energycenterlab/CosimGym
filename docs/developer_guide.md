@@ -105,7 +105,7 @@ ssh -L 8052:localhost:8052 <you>@<server>   # view a server's dashboard from you
 | **Regression suite** (pre-merge gate) | `conda run -n cosim_gym python tests/regression_suite.py` | services up + SSH to `127.0.0.1` |
 | Suite + real remote machines | `RUN_CLOUD=1 conda run -n cosim_gym python tests/regression_suite.py` | the cloud machines reachable |
 
-Where the code under test lives: timing/sync planning in `src/core/orchestration/sync_planner.py` (`SyncPlanner`), RL setup in `src/core/orchestration/rl_setup.py` (`RLScenarioBuilder`); `ScenarioManager` keeps thin wrappers. Tests build a planner with `planner(cfg)` from `tests/sm_harness.py`.
+Where the code under test lives: timing/sync planning in `src/core/orchestration/sync_planner.py` (`SyncPlanner`), RL setup in `src/core/orchestration/rl_setup.py` (`RLScenarioBuilder`), brokers in `brokers.py` (`BrokerSupervisor`), federate spawn/monitor/remote execution in `federate_launching.py` (`FederateLauncher`), catalog prep in `catalog_prep.py` (`CatalogPrep`), perf.json/metrics in `run_metrics.py` (`RunMetrics`); `ScenarioManager` keeps thin wrappers and read-only properties (`broker_processes`, `federate_processes`, `metrics`, …). Tests build a planner with `planner(cfg)` and a manager with its collaborators with `make_manager(cfg)` from `tests/sm_harness.py`; remote-execution tests monkeypatch `RemoteExecutor` in `core.orchestration.federate_launching`.
 
 The regression suite runs pytest, then 50 scenarios (one per feature + feature combinations),
 each **shortened on a temporary copy** (1 simulated hour, 2 RL episodes, auto ports) so your

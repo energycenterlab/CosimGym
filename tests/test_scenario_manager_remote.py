@@ -3,7 +3,7 @@ test_scenario_manager_remote.py — _has_remote_federates / _setup_remote_execut
 
 Builds a minimal ScenarioManager instance via object.__new__ (bypassing __init__, which
 would otherwise require a real Redis connection / full logging setup) and stubs
-core.ScenarioManager.RemoteExecutor so no real ssh connection is ever attempted.
+core.orchestration.federate_launching.RemoteExecutor so no real ssh connection is ever attempted.
 
 Run: pytest tests/test_scenario_manager_remote.py -v
 """
@@ -19,13 +19,12 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from core.ScenarioManager import ScenarioManager
+from core.orchestration.federate_launching import FederateLauncher
 from utils.config_dataclasses import ScenarioConfig
 
-# `core/__init__.py` does `from .ScenarioManager import ScenarioManager`, which rebinds
-# the `core.ScenarioManager` package attribute to the class, shadowing the submodule.
-# Go through sys.modules directly to get the actual module object to monkeypatch.
-scenario_manager_module = sys.modules['core.ScenarioManager']
+# The remote-execution code lives in core.orchestration.federate_launching (R1b); it owns the
+# `RemoteExecutor` name, so that is the module to monkeypatch.
+scenario_manager_module = sys.modules['core.orchestration.federate_launching']
 
 
 def _scenario_config(deployment=None, host=None):
@@ -49,13 +48,10 @@ def _scenario_config(deployment=None, host=None):
     return ScenarioConfig.model_validate(raw)
 
 
-def _fake_manager(config, tmp_path) -> ScenarioManager:
-    mgr = object.__new__(ScenarioManager)
-    mgr.config = config
-    mgr.logger = logging.getLogger('test_scenario_manager_remote')
-    mgr.logger_system = SimpleNamespace(scenario_log_dir=Path(tmp_path), scenario_name="test", run_timestamp="t0")
-    mgr.remote_executors = {}
-    return mgr
+def _fake_manager(config, tmp_path) -> FederateLauncher:
+    logger = logging.getLogger('test_scenario_manager_remote')
+    logger_system = SimpleNamespace(scenario_log_dir=Path(tmp_path), scenario_name="test", run_timestamp="t0")
+    return FederateLauncher(config, logger, logger_system, None, None, config.name, "sim")
 
 
 def _deployment():

@@ -3,50 +3,61 @@
 State of the last session, for the next one. Rewritten every session — do not append.
 Rules that govern this file live in `CLAUDE.md` → **Working Rules**. Read that first.
 
-## Goal (session 2026-11-30/12-01, `eclab-cloud1`)
+## Goal (session 2026-12-01, `eclab-cloud1`)
 
-Phase **R1a** of `docs/changes_reports/scenario_manager_refactor_plan.md`: extract `sync_planner` and `rl_setup` from
-`ScenarioManager` into `src/core/orchestration/` as a pure refactor (golden byte-identical, no S1 fix).
+Phase **R1b** of `docs/changes_reports/scenario_manager_refactor_plan.md`: extract brokers, federate_launching,
+catalog_prep and run_metrics from `ScenarioManager` into `src/core/orchestration/` as a pure refactor
+(golden byte-identical, no R2 fixes F-06..F-25, no S1 fix: `sync_delay_probe` stays xfail).
 
 ## Current progress
 
-Branch `ScenarioManager-refactoring`. R1a **done, verified, ticked in the plan, NOT committed, not pushed** (author commits).
+Branch `ScenarioManager-refactoring`. R1b **implemented and verified, ticked in the plan (with Esito), NOT committed, not pushed**
+(R1a is already committed as `afe6cd8`).
 
-- New: `src/core/orchestration/{__init__,sync_planner,rl_setup}.py`. Code moved verbatim (sliced by line range).
-  - `SyncPlanner(config, logger, start_time, end_time, engine_of=None)` + `reset_in_federate_ticks` (re-exported from `core.ScenarioManager`).
-  - `RLScenarioBuilder(config, logger, normalize_causality, start_time, end_time)`.
-  - Import direction is one-way: `sync_planner` imports `rl_setup` (`SyncPlanner.rl_builder()`); the builder gets the causality normalizer as a callable.
-- `ScenarioManager` keeps thin wrappers with the old names, building the class at call time with the current `start_time`/`end_time`:
-  `_sync_planner`, `_scenario_setup_timing_vars` (copies `duration_time`/`min_real_period` back in a `finally`), `_rl_builder`,
-  `_offline_learning`, `_create_RL_federation`, `_modify_config_for_testing/_online_training` (read back `rl.end_time`).
-  `_federate_engine` stays in the manager (lazy Redis) and is passed as `engine_of`. The uncalled `self._offline_learning` (F-09) still resolves.
-- Test diff: `tests/test_scenario_manager_sync.py` is only `make_manager(` → `planner(` (about 18 receiver swaps, no assertion line touched) plus a new
-  `planner()` helper in `tests/sm_harness.py`. Golden JSON and `test_scenario_manager_golden.py` untouched.
-- Docs: plan ticked + R1a outcome paragraph + header STATUS; KNOWN_ISSUES §8 and `federation.md` references repointed; `developer_guide.md` §5 note on where the code lives;
-  `_validate_causality_cycles` name swapped in `scripts/scaling_study/{CONTRACT,RUNBOOK}.md`, `findings/phaseD_exchange.md`, `gen_scenario.py` comments.
+- New: `src/core/orchestration/{run_metrics,catalog_prep,brokers,federate_launching}.py`
+  (`RunMetrics`, `CatalogPrep`, `BrokerSupervisor`, `FederateLauncher` + `has_remote_federates`).
+- `src/core/ScenarioManager.py`: 1966 → 680 lines. Collaborators built in `__init__` after `simulation_id`
+  (`run_metrics`, `brokers`, `launcher`); old attribute names exposed as read-only properties (assignment raises, mutation works).
+- Docs: `CLAUDE.md` Execution flow point 1, `docs/developer_guide.md`, `docs/future_and_TODOs/remote_brokers_plan.md`
+  (line numbers → module/class names), plan header STATUS + R1b Esito (Italian).
+- Verification:
+  - pytest (`--ignore=tests/regression_suite.py`): **523 passed, 5 skipped** (511 reference + 12 new freeze tests).
+  - Golden with `GOLDEN_SLOW=1`: 116 passed, `tests/scenario_manager_golden.json` untouched.
+  - `src/test_script.py` (`cs_s0_baseline`) exit 0; `simple_test` with `COSIM_PERF_LOG=1` gives a valid `perf.json`.
+  - Static AST check: no unresolved `self.X` in the four new classes; no assignment to the read-only properties.
+  - Advisor consulted before done.
+- **Full regression suite NOT run** (user chose to skip). Reference to compare against: 46 passed, 0 FAILED, 5 xfail
+  (pv_batt_DQN, pv_batt_SAC, simple_test_rlagent, Adelaide_test, sync_delay_probe).
 
-## Verification (all against the reference of the previous session)
+### `tests/` diff (receiver/construction only, no assertion touched)
 
-- `pytest tests --ignore=tests/regression_suite.py`: 511 passed, 5 skipped.
-- `GOLDEN_SLOW=1 pytest tests/test_scenario_manager_golden.py`: 116 passed (incl. the 3 huge scenarios), golden JSON unchanged.
-- Full `tests/regression_suite.py` (EnergyPlus 23.1.0 on PATH): **46 passed, 0 FAILED, 5 xfail** — same five (pv_batt_DQN, pv_batt_SAC, simple_test_rlagent, Adelaide_test, sync_delay_probe).
-- code-review-graph refreshed after the edits; `callers_of` shows the moved RL helpers are called only inside `rl_setup.py`.
+- `tests/sm_harness.py`: `make_manager` sets `dynamic_catalog_index_key = None` and calls new `attach_collaborators(mgr)`
+  (builds `run_metrics`, `brokers`, `launcher`) instead of `_hierarchy_broker_config=None; _setup_metrics()`.
+- `tests/test_scenario_manager_brokers.py`: `m = make_manager(cfg).brokers` (2 places).
+- `tests/test_scenario_manager_remote.py`: builds a `FederateLauncher`; monkeypatch target `core.orchestration.federate_launching`; docstring updated.
+- NEW `tests/test_scenario_manager_r1b_freeze.py` (12 tests: `helics_broker` argv, `__file__`-relative paths, perf.json), written against HEAD behaviour.
 
-## What worked / gotchas
+## What worked
 
-- Slicing the moved methods by line range with a script kept them byte-identical; only `self._federate_engine(` → `self._engine_of(`, `self._normalize_subscription_causality(` → `self._normalize_causality(`, and the `_get_rl_period` call in `_assign_federate_rl_configs` (now via `self.rl_builder()`) changed.
-- Keeping the manager entry-point names meant the golden and rl_setup tests (which monkeypatch `_setup_classic_scenario = _scenario_setup_timing_vars`) needed no change.
-- Edits made via Bash/python bypass the Edit/Write graph hook: run `build_or_update_graph_tool` manually.
-- `rsync` deploy ships the whole `src/`, so the new package reaches remote hosts.
+- Freeze tests first: they caught a real regression (launcher script path was un-normalized after moving down a directory; fixed with `os.path.abspath(__file__)`).
+- Read-only properties on the manager for state now owned by collaborators (code reassigns some of it, so no aliasing by reference).
+- Advisor's AST check of `self.X` over the new classes before the long suite.
+
+## What did not work / gotchas
+
+- Running `main('simple_test')` from `src/` fails: federates read `src/core/mappings.yaml` relative to cwd. Always run from repo root with `PYTHONPATH=src` (or `python src/test_script.py`).
+- `core/__init__.py` shadows the `core.ScenarioManager` submodule with the class: patch via `sys.modules[...]`.
+- Never wait on background jobs with `pgrep -f <name>` loops; wait for the task notification.
+
+## Deviations from the plan (recorded in the Esito)
+
+- `_federate_engine` and `_upload_config_on_redis` stay in the manager (the latter passes Redis details to the launcher via `set_redis`).
+- Both broker starters go through one `_start_broker`; F-23 behaviour kept (literal `''` argv, unbound `broker_logger` in the except) for R2.
+- `initialization_start` metric is set marginally later (RunMetrics built after `simulation_id`).
 
 ## Next steps
 
-1. Author reviews and commits R1a (nothing committed by Claude; push not approved).
-2. **R1b** (`brokers`, `federate_launching`, `catalog_prep`, `run_metrics`) per the plan: decide the owner of shared state (`broker_processes`, `federate_processes`, `remote_executors`, `_pending_remote_federates`, `_spawn_keys`, `_perf`, `metrics`, `_hierarchy_broker_config`); update monkeypatch targets in `tests/test_scenario_manager_remote.py`; `ScenarioManager.py` < ~700 lines; run `src/test_script.py`; update CLAUDE.md "Execution flow" point 1 to cite `src/core/orchestration/`.
-3. Leftovers deliberately kept for R3: now-unused imports in `ScenarioManager.py` (`deque`, RL config dataclasses, maybe `timedelta`); `SyncPlanner(engine_of=None)` would crash in an RL-reset scenario if a future caller omits it (the manager always passes it).
-4. Open from before (untouched): FMU vs `eplus_model` numeric comparison; `burn_in_days` default; KNOWN_ISSUES §5 stale; CLAUDE.md "~32 scenarios"; plans say 114 scenarios, corpus is 115; graphify graph of `docs/` stale; `docs/future_and_TODOs/remote_brokers_plan.md` cites old `ScenarioManager.py:NNNN` line numbers (broker code, fix in R1b).
-5. Reference for R1b: same numbers as above (46/0/5, 511/5, golden identical incl. `GOLDEN_SLOW=1`). `sync_delay_probe` flips to UNEXPECTED-PASS only after S1. `sync_probe` is loaded only in cloud1's Redis; elsewhere run `catalog_loader.py` first.
-
-## Uncommitted / in-flight state
-
-Uncommitted: `src/core/ScenarioManager.py`, `src/core/orchestration/` (new), `tests/sm_harness.py`, `tests/test_scenario_manager_sync.py`, the docs and `scripts/scaling_study` files above, this file.
+1. Author reviews and commits R1b (nothing committed by Claude).
+2. Run the full regression suite (`conda run -n cosim_gym python tests/regression_suite.py`, EnergyPlus 23.1.0 on PATH, docker up) and compare with 46 / 0 / 5 xfail.
+3. Then R1c/R2 per the plan (R2 = F-06..F-25 fixes; S1 = sync delay).
+4. If `docs/` changed materially, note that graphify was not rebuilt (costs tokens; only on request).

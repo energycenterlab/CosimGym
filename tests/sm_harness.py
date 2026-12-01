@@ -44,9 +44,21 @@ def make_manager(config: ScenarioConfig, redis=None) -> ScenarioManager:
     mgr.end_time = datetime.fromisoformat(config.end_time)
     mgr.duration_time = None
     mgr.redis_client = redis if redis is not None else FakeRedis()
-    mgr._hierarchy_broker_config = None
-    mgr._setup_metrics()
+    mgr.dynamic_catalog_index_key = None
+    attach_collaborators(mgr)
     return mgr
+
+
+def attach_collaborators(mgr):
+    """What ``ScenarioManager.__init__`` builds after the logging system exists (``__init__`` is bypassed here)."""
+    from core.orchestration.run_metrics import RunMetrics
+    from core.orchestration.brokers import BrokerSupervisor
+    from core.orchestration.federate_launching import FederateLauncher
+    logger_system = getattr(mgr, 'logger_system', None)
+    sim_id = getattr(mgr, 'simulation_id', 'sim')
+    mgr.run_metrics = RunMetrics(mgr.logger, logger_system, mgr.scenario_name, sim_id)
+    mgr.brokers = BrokerSupervisor(mgr.config, mgr.logger, logger_system, mgr.run_metrics)
+    mgr.launcher = FederateLauncher(mgr.config, mgr.logger, logger_system, mgr.run_metrics, mgr.brokers, mgr.scenario_name, sim_id)
 
 
 def planner(config: ScenarioConfig, redis=None):

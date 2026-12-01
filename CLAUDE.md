@@ -153,6 +153,9 @@ Enough to know where to look. Details are in the linked docs; exact behavior is 
    HELICS brokers as subprocesses, spawns each federate as its own Python process via
    `federate_launcher.py`. The whole scenario config goes through Redis so each subprocess
    can retrieve it.
+   The manager is the orchestrator only: broker wiring/processes, federate spawning/monitoring/remote
+   execution, catalog prep and run metrics live in `src/core/orchestration/` (`brokers.py`,
+   `federate_launching.py`, `catalog_prep.py`, `run_metrics.py`, plus `sync_planner.py` / `rl_setup.py`).
 2. **`federate_launcher.py`** (`src/core/federate_launcher.py`) — per-federate entry point.
    Reads config from Redis, instantiates the federate class for its `type`.
 3. **`BaseFederate`** (`src/core/BaseFederate.py`) — HELICS pub/sub lifecycle, time

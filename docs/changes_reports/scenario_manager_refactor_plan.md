@@ -1,4 +1,4 @@
-**STATUS: IN CORSO** — R0 e R1a fatte (2026-11-30). Branch: `ScenarioManager-refactoring`. Il piano di semantica
+**STATUS: IN CORSO** — R0 e R1a fatte (2026-11-30), R1b fatta (2026-12-01). Branch: `ScenarioManager-refactoring`. Il piano di semantica
 (`synchronization_semantics_plan.md`) parte dopo R1 e lavora nel modulo `sync_planner.py` creato qui.
 
 # Piano — Modularizzazione di `ScenarioManager`
@@ -17,7 +17,7 @@
 
 - [x] **R0** — Test di caratterizzazione + golden della config normalizzata (+ S0 del piano di semantica)
 - [x] **R1a** — Estrazione `sync_planner`, `rl_setup` (nessun cambio di comportamento)
-- [ ] **R1b** — Estrazione `brokers`, `federate_launching`, `catalog_prep`, `run_metrics` (nessun cambio di comportamento)
+- [x] **R1b** — Estrazione `brokers`, `federate_launching`, `catalog_prep`, `run_metrics` (nessun cambio di comportamento)
 - [ ] **R2** — Fix dei difetti del codice spostato (F-06, F-07, F-08, F-20, F-21, F-22, F-23, F-24, F-25)
 - [ ] **R3** — Pulizia del codice morto e ottimizzazioni (proposte D-*/O-*, approvate dall'autore all'avvio della fase)
 
@@ -132,6 +132,24 @@ R3 (tabelle D-* e O-*).
 - `tests/test_scenario_manager_remote.py` monkeypatcha `scenario_manager_module` (`sys.modules['core.ScenarioManager']`):
   aggiornare i bersagli del monkeypatch ai nuovi moduli.
 - **Fatto quando**: come R1a; in più `src/test_script.py` (scenario base) gira, `ScenarioManager.py` < ~700 righe.
+
+- **Esito (2026-12-01)**: creati `run_metrics.py` (`RunMetrics`: `metrics`, perf.json, riepilogo), `brokers.py`
+  (`BrokerSupervisor`: porte, normalizzazione, avvio broker, `broker_processes`, `_hierarchy_broker_config`),
+  `federate_launching.py` (`FederateLauncher`: spawn locale/remoto, monitor, raccolta/cleanup remoto, `federate_processes`,
+  `remote_executors`, `_pending_remote_federates`, `_spawn_keys`; più `has_remote_federates`) e `catalog_prep.py`
+  (`CatalogPrep`). Righe spostate alla lettera; cambiati solo i ricevitori e i percorsi relativi a `__file__`
+  (`parents[2]`→`[3]`, script del launcher, base dir dei CSV). Proprietà dello stato: ogni modulo possiede il proprio, il
+  manager lo espone con property in sola lettura con i vecchi nomi (non per riferimento: il codice riassegna
+  `remote_executors` e `_hierarchy_broker_config`), così `_emergency_cleanup` vede tutti i processi; `_perf_failure_reason`
+  è scritto tramite `run_metrics`. Le due funzioni di avvio broker ora passano per `_start_broker` con gli stessi argomenti
+  (compreso il `''` di F-23, lasciato a R2). Scostamento dalla tabella: `_federate_engine` resta nel manager (Redis lazy) e
+  `_upload_config_on_redis` resta nel manager (crea il client Redis e passa i dettagli al launcher con `set_redis`);
+  `CatalogPrep` è costruito a ogni chiamata col client corrente. Nuovo `tests/test_scenario_manager_r1b_freeze.py`
+  (comandi `helics_broker`, percorsi, perf.json, scritto contro HEAD prima dello spostamento: ha intercettato un percorso
+  non normalizzato del launcher, ora con `abspath`). Diff dei test: solo costruzione/ricevitori (`attach_collaborators` in
+  `sm_harness.py`, `make_manager(cfg).brokers` in `test_scenario_manager_brokers.py`, `FederateLauncher` e bersaglio del monkeypatch
+  `core.orchestration.federate_launching` in `test_scenario_manager_remote.py`); nessuna asserzione toccata, golden
+  invariato. `ScenarioManager.py`: 1966 → 680 righe.
 
 ### R2 — Fix del codice spostato (un commit per fix, test per ognuno)
 

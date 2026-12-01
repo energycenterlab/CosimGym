@@ -28,31 +28,31 @@ designs.
 
 ### 1.1 Broker launch (manager-only, today)
 
-`ScenarioManager._normalize_broker_and_core_configs` (`src/core/ScenarioManager.py:1593`)
+`BrokerSupervisor._normalize_broker_and_core_configs` (`src/core/orchestration/brokers.py`)
 resolves one scenario-wide `core_type`, allocates ports, and assigns broker
 addresses — entirely for local placement:
 
 - Port allocation is a **local bind probe**: `_get_n_available_tcp_ports`
-  (`src/core/ScenarioManager.py:1494`) walks `helics_port_range()`
+  (`BrokerSupervisor._get_n_available_tcp_ports`, `src/core/orchestration/brokers.py`) walks `helics_port_range()`
   (`src/utils/ports.py:98`, default `20000–30000`) and does
   `socket.bind(('', port))` on the machine `ScenarioManager` is running on. This
   only proves a port is free *on the manager* — it says nothing about any other
   machine.
-- The zmq port-pairing note: `_broker_ports` (`src/core/ScenarioManager.py:1546`)
+- The zmq port-pairing note: `BrokerSupervisor._broker_ports` (`src/core/orchestration/brokers.py`)
   — `"Every port a broker occupies: the advertised one, plus zmq's paired reply
   socket"` — appends `port + 1` when `core_type == 'zmq'`. `_assert_broker_ports_free`
-  (`:1553`) and `_wait_for_broker_listening` (`:1567`) both probe/wait on this pair.
+  and `_wait_for_broker_listening` both probe/wait on this pair.
   Any remote-broker design must replicate this pairing check *on the broker's own
   host*, not the manager's.
-- Default broker host: `default_broker_host` (`:1698`) is `127.0.0.1` unless the
+- Default broker host: `default_broker_host` is `127.0.0.1` unless the
   scenario has remote **federates**, in which case it becomes
   `deployment.manager_address` — i.e. today "remote-aware" only ever means "the
   broker binds a LAN address so remote federates can dial in", never "the broker
   itself lives elsewhere."
-- Hierarchy-broker insertion for multi-federation scenarios: `:1770-1785`
+- Hierarchy-broker insertion for multi-federation scenarios: 
   constructs a `BrokerConfig` with `sub_brokers=n_federations` and a fresh port;
-  federation brokers get `broker_config.broker_address` pointed at it (`:1793-1794`).
-- **The bare `host:port` uplink note** (verbatim from the code, `:1786-1791`):
+  federation brokers get `broker_config.broker_address` pointed at it.
+- **The bare `host:port` uplink note** (verbatim from the code, ):
   > "Bare host:port, NO '{core_type}://' scheme: the single-socket cores
   > (zmq_ss/tcp_ss) are HELICS coreTypes, not URI schemes, so a
   > 'zmq_ss://host:port' broker_address is malformed — the sub_broker never
@@ -66,24 +66,24 @@ addresses — entirely for local placement:
   the sub-broker; now bare `host:port`)."* Any remote-broker uplink string
   construction must follow the same bare `host:port` convention — do not
   reintroduce a scheme prefix.
-- Actual subprocess construction: `_start_local_hierarchy_broker` (`:1802`) and
-  `_start_local_federation_broker` (`:1864`) both build a `helics_broker` argv
+- Actual subprocess construction: `_start_local_hierarchy_broker` and
+  `_start_local_federation_broker` both build a `helics_broker` argv
   (`--sub_brokers=N` / `--federates=N`, `--port`, `--loglevel`, `--coreType`,
   `--name`, optional `--broker_address`), conditionally append
-  `--local_interface=0.0.0.0` via `_broker_binds_externally` (`:1513`) when the
+  `--local_interface=0.0.0.0` via `_broker_binds_externally` when the
   advertised host isn't loopback, then `subprocess.Popen(..., preexec_fn=os.setsid,
   stdout=PIPE, stderr=PIPE, env=env_with_BROKER_LOG_FILE)`. Both are **local**
   `subprocess.Popen` calls — there is no SSH path for brokers today.
-- Readiness: `_wait_for_broker_listening` (`:1567`) polls `_port_is_free` (`:1523`,
+- Readiness: `_wait_for_broker_listening` polls `_port_is_free` (
   a local bind probe) until the broker's port(s) are occupied, or the process exits
-  early (`_assert_broker_ports_free` at `:1553` fails fast on stale orphans first).
+  early (`_assert_broker_ports_free` fails fast on stale orphans first).
   Both are **local-only** checks — they cannot observe a remote machine's ports.
-- Log capture: `_start_broker_log_reader` (`:1926`) drains the Popen's own
+- Log capture: `_start_broker_log_reader` drains the Popen's own
   `stdout`/`stderr` pipes in daemon threads into `broker_logger`. This depends on
   Python holding the literal `subprocess.PIPE` file objects — impossible for a
   process launched over SSH the way federates are (see 1.2), unless redirected to
   a file and tailed, or streamed back some other way.
-- Teardown: `_emergency_cleanup` (`:205`) does `os.killpg(os.getpgid(pid),
+- Teardown: `_emergency_cleanup` does `os.killpg(os.getpgid(pid),
   SIGTERM)` then `SIGKILL` on every `self.broker_processes` entry — again, a
   **local** process-group operation; it cannot signal a broker on another machine.
 
@@ -103,14 +103,14 @@ instance per `deployment.machines` alias:
   graphify-out *.pyc`), then creates remote `logs/`/`results/` dirs.
 - `spawn_many()` (`:206`): **one** SSH session per machine (not per federate) runs
   `remote_spawner.py`, which reads that machine's federate list from a Redis key
-  the manager published (`ScenarioManager._spawn_remote_batches`,
-  `src/core/ScenarioManager.py:2094`) and supervises them locally. `-tt`
+  the manager published (`FederateLauncher._spawn_remote_batches`,
+  `src/core/orchestration/federate_launching.py`) and supervises them locally. `-tt`
   allocates a pty so a SIGHUP (killing the local ssh Popen) propagates to the
   remote supervisor and its child federates share its process group — the
   "cleanup for free" property that makes the ssh child a valid process handle.
   `stdin=DEVNULL` so pty allocation doesn't drag the manager's own terminal into
   raw mode.
-- Manager-side addressing: `ScenarioManager._redis_url_for` (`:1977`) points a
+- Manager-side addressing: `FederateLauncher._redis_url_for` points a
   remote federate at `redis://<manager_address>:<redis_port>/...` instead of
   `self.redis_url`; `deployment.manager_address` is the single LAN IP every
   remote artifact (Redis, and — in this design — a remote broker's uplink) is
@@ -118,19 +118,19 @@ instance per `deployment.machines` alias:
   (`ScenarioConfig._validate_deployment`, `src/utils/config_dataclasses.py:756`,
   raises at `:769` if unset, and at `:772` if `host:` names an alias missing from
   `deployment.machines`, and at `:777` if `host:` is on a `type: rl` federate).
-- Monitoring: `ScenarioManager._monitor_processes` (`:2143`) polls
+- Monitoring: `FederateLauncher._monitor_processes` polls
   `Popen.poll()`/`returncode` uniformly over `self.federate_processes` — remote
   batches carry `_cosim_weight`/`_cosim_label` (set in `_spawn_remote_batches`,
   `:2126-2127`) so counters stay in federate units, but the poll loop itself has
   **zero branching** between local and remote handles. This "process handle is
   the SSH child" trick is exactly what a remote-broker design should reuse.
-- Teardown: `ScenarioManager._cleanup_remote_execution` (`:2264`), called from
+- Teardown: `FederateLauncher._cleanup_remote_execution`, called from
   `_emergency_cleanup` (`:256`), runs `pkill -f <simulation_id>` on each remote
   (belt-and-suspenders on top of the `-tt` SIGHUP propagation) then closes every
   `ControlMaster`. `simulation_id` is unique per run, so the pattern only ever
   matches this run's own processes — this is what "orphan prevention on manager
   crash" currently means; it depends on `atexit`/signal handlers firing
-  `_emergency_cleanup` (`src/core/ScenarioManager.py:140` registers it) — a
+  `_emergency_cleanup` (registered in `ScenarioManager.__init__`) — a
   `kill -9` on the manager process itself defeats it (same weakness for federates
   today; a remote broker inherits it identically unless something stronger is
   added, see §4).
@@ -227,7 +227,7 @@ Reject at parse time, before any process starts (matching the existing federate
   this" signal.
 - Local-only placements to reject: `broker_config.host` resolving (via
   `deployment.machines[alias].host`) to a loopback address (`127.0.0.1`,
-  `localhost`, `::1` — reuse `ScenarioManager.LOOPBACK_HOSTS`, `:68`) should be
+  `localhost`, `::1` — reuse `BrokerSupervisor.LOOPBACK_HOSTS`) should be
   accepted but treated as "local" for port-management purposes (§5) — it is the
   localhost-as-remote demo pattern already used for federates
   (`distributed_demo.yaml`) and should keep working identically for brokers, not
@@ -304,7 +304,7 @@ specified), remote brokers are **infeasible**, independent of core_type choice.
 | Concern | Federates today | Broker — what must be added |
 |---|---|---|
 | Spawn transport | `RemoteExecutor.spawn_many` — one SSH session per machine, `-tt` pty, reads a federate list from Redis (`remote_spawner.py`) | New: a broker isn't in the per-machine federate list — it needs its own SSH-spawned `helics_broker` argv (same shape as `_start_local_federation_broker`'s, `:1870-1878`) run via `RemoteExecutor.run`/a new `spawn_broker` method. Must precede federate spawn — federates dial the broker, so the broker must exist and be listening first (same ordering already enforced locally: `_setup_local_federation` calls `_start_local_federation_broker` before `_create_federate`, `:1476-1487`). |
-| Readiness detection | N/A (federates dial out; nothing waits on them to "listen") | Today, `_wait_for_broker_listening` (`:1567`) is a **local** `socket.bind` probe — it cannot run against a remote host's ports at all (binding locally proves nothing about a remote machine). Needs a remote-side equivalent: either (a) have `remote_spawner.py`/a new remote-side helper poll the broker's own ports with the same bind-probe logic and report readiness back over Redis (a `cosim:broker:ready:<sim_id>:<alias>` key the manager polls, mirroring the existing `cosim:spawn:...` pattern at `ScenarioManager._spawn_remote_batches:2112`), or (b) have the manager attempt a real TCP connect to the (now cross-machine) port — which changes `_port_is_free`'s semantics from a passive bind-probe (deliberately chosen, `:1523-1537`, specifically to avoid ever opening a connection to a broker's zmq socket) to an active connect, a meaningfully different and riskier check the code today explicitly avoids. (a) is safer and preserves the existing passive-probe design intent. |
+| Readiness detection | N/A (federates dial out; nothing waits on them to "listen") | Today, `_wait_for_broker_listening` is a **local** `socket.bind` probe — it cannot run against a remote host's ports at all (binding locally proves nothing about a remote machine). Needs a remote-side equivalent: either (a) have `remote_spawner.py`/a new remote-side helper poll the broker's own ports with the same bind-probe logic and report readiness back over Redis (a `cosim:broker:ready:<sim_id>:<alias>` key the manager polls, mirroring the existing `cosim:spawn:...` pattern at `FederateLauncher._spawn_remote_batches`), or (b) have the manager attempt a real TCP connect to the (now cross-machine) port — which changes `_port_is_free`'s semantics from a passive bind-probe (deliberately chosen, specifically to avoid ever opening a connection to a broker's zmq socket) to an active connect, a meaningfully different and riskier check the code today explicitly avoids. (a) is safer and preserves the existing passive-probe design intent. |
 | Log capture | `remote_log_file` — SSH command redirects remote stdout/stderr `>> file 2>&1` (`RemoteExecutor._build_remote_command`, `:91-101`); nothing is streamed live to the manager process | Same technique applies directly: redirect `helics_broker`'s stdout/stderr into a remote log file the way `_spawn_remote_batches` already does for the federate supervisor (`supervisor_log`, `:2117-2119`). The manager loses the live in-process `_start_broker_log_reader` (`:1926`) drain-thread pattern (which depends on holding the literal Popen PIPE handles) — that becomes "tail the remote file after rsync-back," a real regression in log-during-run visibility versus local brokers, worth flagging as a limitation, not silently dropping. |
 | Failure detection | SSH child's own exit code / `Popen.poll()`, polled uniformly by `_monitor_processes` (`:2143`) — reused with zero branching | A remote broker's SSH child (the local `Popen` running the SSH command that launched it) becomes another entry in `self.broker_processes` (or a new `self.remote_broker_processes` list `_monitor_processes`/`_collect_completed` also polls) — reuse the exact same poll-loop trick that already makes remote federates transparent to `_monitor_processes`. The all-or-nothing HELICS-federation-death logic at `:2165-2178` ("once one has died the survivors can never proceed") extends naturally: a dead remote broker should trigger the same abandon-and-cleanup path a dead federate does today. |
 | Teardown / orphan prevention | `_cleanup_remote_execution` (`:2264`): `pkill -f <simulation_id>` per remote (belt-and-suspenders on top of `-tt` SIGHUP propagation), then close ControlMasters | Same `pkill -f <simulation_id>` sweep naturally also kills a remote `helics_broker` launched under the same SSH session pattern, **if** it was spawned with the same `-tt`-pty-plus-simulation_id-taggable argv convention. Needs the broker's argv or environment to embed `simulation_id` somewhere `pkill -f` can match (today's federate argv already includes `--simid`, `_build_federate_args:1965-1975`; the broker command (`:1809-1816`) has no such flag — would need one added, e.g. an extra `--name` suffix or a wrapper env var, purely for the `pkill` pattern match). Manager-crash orphan risk is **identical** to the existing gap for remote federates (`atexit`-registered cleanup, defeated by `kill -9` on the manager) — not solved for federates today, and a remote broker adds no *new* class of risk, just one more orphan-prone process type subject to the same known limitation. Worth a documented TODO, not a blocker, since it doesn't regress the status quo. |
@@ -345,12 +345,12 @@ the manager (§2 v1 recommendation) — only per-federation broker ports move.
 | # | Change | Files / functions | Risk |
 |---|---|---|---|
 | 1 | Add `host: Optional[str]` to `BrokerConfig`; extend `ScenarioConfig._validate_deployment` with the broker-host rules in §2 | `src/utils/config_dataclasses.py:634` (`BrokerConfig`), `:756` (`_validate_deployment`) | **Low** — pure schema/validation addition, `extra='ignore'` on `BrokerConfig` already tolerates the new optional field with zero migration risk to existing YAML. |
-| 2 | Per-machine port allocation + remote bind-probe helper | `ScenarioManager._get_n_available_tcp_ports` (`:1494`), `_assert_broker_ports_free` (`:1553`), `_port_is_free` (`:1523`) — each needs a remote-dispatch branch keyed on `broker_conf.host` | **Medium** — touches code with delicate SO_REUSEADDR/TIME_WAIT semantics (`_port_is_free`'s docstring, `:1524-1537`) that must be replicated correctly on the remote side, not just relocated. |
-| 3 | `RemoteExecutor.spawn_broker(...)` — SSH-launch a `helics_broker` argv (reuse `_start_local_federation_broker`'s command construction, parameterized by target host) | New method on `src/core/remote_executor.py`; argv-building logic factored out of `ScenarioManager._start_local_federation_broker` (`:1864`) / `_start_local_hierarchy_broker` (`:1802`) so both local and remote paths share one `_build_broker_cmd()` (mirrors the existing `_build_federate_args` shared-builder pattern, `:1953`) | **Medium** — must preserve the bare-`host:port` uplink convention (§1.1) exactly; a scheme-prefix regression here reintroduces the exact bug already fixed once. |
-| 4 | Remote broker readiness signal — Redis-key handshake (§4) | New: a remote-side readiness probe (extend `remote_spawner.py` or a small new script), plus `ScenarioManager._wait_for_broker_listening` gaining a remote-poll branch (`:1567`) | **Medium-high** — readiness is the crux: get it wrong and every federate on that federation times out identically to today's stale-orphan-broker failure mode (`_assert_broker_ports_free`'s docstring, `:1554-1558`), just one layer further from the real cause. |
-| 5 | Broker log capture over SSH (redirect-to-file + rsync-back, drop the live-drain-thread illusion for remote brokers) | `ScenarioManager._start_broker_log_reader` (`:1926`) gains a no-op/skip branch for remote brokers; rely on `_collect_remote_results`' existing log rsync (`:2216`) | **Low** — accepted feature regression (no live tail), not a correctness risk. |
-| 6 | Teardown: track remote broker SSH children in `self.broker_processes` (or a parallel list `_monitor_processes`/`_collect_completed` also walks); ensure `pkill -f <simulation_id>` pattern-matches the remote broker argv (§4) | `ScenarioManager._emergency_cleanup` (`:205`), `_cleanup_remote_execution` (`:2264`), broker argv needs a `simulation_id`-taggable token added | **Medium** — teardown correctness is exactly where orphan processes come from if missed; needs explicit kill-a-scenario-mid-run testing, not just happy-path. |
-| 7 | Wire it all together: `_setup_local_federation` (`:1466`) branches to a remote-broker path when `federation_conf.broker_config.host` is set, ordered before `_create_federate` as today | `ScenarioManager._setup_local_federation` (`:1466`) | **High** — this is the integration point; every ordering assumption in §4 (broker-before-federates, preflight-before-broker) converges here. |
+| 2 | Per-machine port allocation + remote bind-probe helper | `BrokerSupervisor._get_n_available_tcp_ports`, `_assert_broker_ports_free`, `_port_is_free` — each needs a remote-dispatch branch keyed on `broker_conf.host` | **Medium** — touches code with delicate SO_REUSEADDR/TIME_WAIT semantics (`_port_is_free`'s docstring) that must be replicated correctly on the remote side, not just relocated. |
+| 3 | `RemoteExecutor.spawn_broker(...)` — SSH-launch a `helics_broker` argv (reuse `_start_local_federation_broker`'s command construction, parameterized by target host) | New method on `src/core/remote_executor.py`; argv-building logic factored out of `BrokerSupervisor._start_broker` (shared by `_start_local_federation_broker` / `_start_local_hierarchy_broker`, since R1b) so both local and remote paths share one `_build_broker_cmd()` (mirrors the existing `_build_federate_args` shared-builder pattern) | **Medium** — must preserve the bare-`host:port` uplink convention (§1.1) exactly; a scheme-prefix regression here reintroduces the exact bug already fixed once. |
+| 4 | Remote broker readiness signal — Redis-key handshake (§4) | New: a remote-side readiness probe (extend `remote_spawner.py` or a small new script), plus `BrokerSupervisor._wait_for_broker_listening` gaining a remote-poll branch | **Medium-high** — readiness is the crux: get it wrong and every federate on that federation times out identically to today's stale-orphan-broker failure mode (`_assert_broker_ports_free`'s docstring, `:1554-1558`), just one layer further from the real cause. |
+| 5 | Broker log capture over SSH (redirect-to-file + rsync-back, drop the live-drain-thread illusion for remote brokers) | `BrokerSupervisor._start_broker_log_reader` gains a no-op/skip branch for remote brokers; rely on `_collect_remote_results`' existing log rsync | **Low** — accepted feature regression (no live tail), not a correctness risk. |
+| 6 | Teardown: track remote broker SSH children in `self.broker_processes` (or a parallel list `_monitor_processes`/`_collect_completed` also walks); ensure `pkill -f <simulation_id>` pattern-matches the remote broker argv (§4) | `ScenarioManager._emergency_cleanup`, `FederateLauncher._cleanup_remote_execution`, broker argv needs a `simulation_id`-taggable token added | **Medium** — teardown correctness is exactly where orphan processes come from if missed; needs explicit kill-a-scenario-mid-run testing, not just happy-path. |
+| 7 | Wire it all together: `FederateLauncher._setup_local_federation` branches to a remote-broker path when `federation_conf.broker_config.host` is set, ordered before `_create_federate` as today | `FederateLauncher._setup_local_federation` | **High** — this is the integration point; every ordering assumption in §4 (broker-before-federates, preflight-before-broker) converges here. |
 
 ## 7. Test plan
 

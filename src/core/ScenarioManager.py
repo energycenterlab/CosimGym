@@ -16,16 +16,11 @@ import signal
 import os
 from pathlib import Path
 import shutil
-import tempfile
-import hashlib
 import atexit
 import threading
 import logging
 import json
-import statistics
 import pprint
-import socket
-import pandas as pd
 from collections import deque
 from datetime import datetime, timedelta
 from typing import List, Dict, Any
@@ -33,8 +28,11 @@ from utils.config_dataclasses import BrokerConfig, FederationConfig, FederateCon
 from utils.config_reader import read_scenario_config
 from utils.logging_config import FederationLogger
 from utils.redis_client import RedisClient
-from utils.ports import redis_port as default_redis_port, helics_port_range
-from core.remote_executor import RemoteExecutor
+from utils.ports import redis_port as default_redis_port
+from core.orchestration.run_metrics import RunMetrics
+from core.orchestration.brokers import BrokerSupervisor
+from core.orchestration.federate_launching import FederateLauncher, has_remote_federates  # noqa: F401
+from core.orchestration.catalog_prep import CatalogPrep
 from core.orchestration.sync_planner import SyncPlanner, reset_in_federate_ticks  # noqa: F401  (re-export)
 
 pp = pprint.PrettyPrinter(indent=4)
@@ -57,18 +55,6 @@ class ScenarioManager:
     - Process monitoring and error handling
     """
 
-    # How long to let brokers exit on their own after the last federate is gone,
-    # before cleanup terminates them (see _monitor_processes).
-    BROKER_SHUTDOWN_GRACE_S = 30
-
-    # How long a freshly spawned broker gets to start accepting connections
-    # before startup is declared failed (see _wait_for_broker_listening).
-    BROKER_STARTUP_TIMEOUT_S = 15
-
-    # Broker hosts that mean "this machine only". A broker advertised on any other
-    # address must bind all interfaces to be reachable (see _broker_binds_externally).
-    LOOPBACK_HOSTS = frozenset({'localhost', '127.0.0.1', '::1'})
-
     def __init__(self, config_path):
         """
         Initialize the ScenarioManager with configuration.
@@ -87,7 +73,6 @@ class ScenarioManager:
 
         # setting up logging system & metrics tracking
         self._logging_sys_setup()
-        self._setup_metrics()
         self.simulation_id = self.logger_system.simulation_id # this id is useful for logs and results correlation, we set it here after the logging system is set up to ensure it's available for all logs and metadata storage
 
         # scenario timings will be initialized during scenario setup
@@ -96,47 +81,23 @@ class ScenarioManager:
         self.duration_time = None
 
 
-        # Process management attributes
-        self.broker_processes: List[subprocess.Popen] = []
-        self.federate_processes: List[subprocess.Popen] = []
-
-        # Remote execution: alias -> RemoteExecutor, populated by _setup_remote_execution
-        # only when the scenario has ≥1 federate with a `host:` key. Empty dict = fully
-        # local scenario, everything remote-related is a no-op.
-        self.remote_executors: Dict[str, RemoteExecutor] = {}
-
-        # alias -> [federate spec, ...] collected by _create_remote_federate and started in
-        # one batch per machine by _spawn_remote_batches. Federates on a machine can span
-        # federations, so the batch can only be built once every federation is set up.
-        self._pending_remote_federates: Dict[str, List[dict]] = {}
-        # Redis keys holding those per-machine lists, deleted on cleanup.
-        self._spawn_keys: List[str] = []
-
         # Cleanup management
         self._cleanup_done = False
         self._cleanup_lock = threading.Lock()
-        
-        self._hierarchy_broker_config = None  # Set by _normalize_broker_and_core_configs when >1 federation
-        
+
         # Redis client & key (will be initialized during scenario setup)
         self.redis_client = None
         self.redis_key = None
         self.redis_url = None
         self.dynamic_catalog_index_key = None
 
-        # D3 perf instrumentation (scaling-study CONTRACT.md): one cheap env check at
-        # this boundary. Every other perf hook in this class is gated behind
-        # `if self._perf_enabled:` — when unset, none of the time.time() calls, dict
-        # accumulation, or the final write happen, so behavior/overhead is unchanged.
-        # Federates are separate subprocesses and can't be observed tick-by-tick from
-        # here, so they self-record and write a fragment (BaseFederate._write_perf_fragment)
-        # under their own results dir; this manager only times what it can see directly
-        # (broker startup, federate spawn) and reduces every fragment + those manager-side
-        # timings into results/<scenario_name>/<sim_id>/perf.json in _write_perf_log.
-        self._perf_enabled = os.environ.get('COSIM_PERF_LOG') == '1'
-        if self._perf_enabled:
-            self._perf = {'broker_setup_s': 0.0, 'federate_spawn_s': 0.0}
-            self._perf_failure_reason = None
+        # Collaborators (R1b). Each owns its state; the properties below expose it under the
+        # old names so _emergency_cleanup still sees every process and metric.
+        # D3 perf instrumentation (COSIM_PERF_LOG=1) lives in RunMetrics.
+        self.run_metrics = RunMetrics(self.logger, self.logger_system, self.scenario_name, self.simulation_id)
+        self.brokers = BrokerSupervisor(self.config, self.logger, self.logger_system, self.run_metrics)
+        self.launcher = FederateLauncher(self.config, self.logger, self.logger_system, self.run_metrics,
+                                         self.brokers, self.scenario_name, self.simulation_id)
 
         # register various graceful and emergency cleanups
         atexit.register(self._emergency_cleanup)  # Register cleanup function to run on exit
@@ -144,7 +105,7 @@ class ScenarioManager:
         signal.signal(signal.SIGTERM, self._signal_handler) # Register signal handlers for graceful shutdown
         
         # Mark initialization as complete
-        self.metrics['initialization_end'] = datetime.now()
+        self.run_metrics.metrics['initialization_end'] = datetime.now()
         initialization_duration = (self.metrics['initialization_end'] - self.metrics['initialization_start']).total_seconds()
         self.metrics['phase_durations']['initialization_duration'] = initialization_duration
         self.logger.info(f"ScenarioManager initialization completed in {initialization_duration:.3f} seconds")
@@ -157,32 +118,65 @@ class ScenarioManager:
         self.logger.info(f"Initializing ScenarioManager for scenario: {self.scenario_name}")
         self.logger.info(f"Log directory: {self.logger_system.scenario_log_dir}")
     
-    def _setup_metrics(self):
-        self.metrics = {
-            'initialization_start': datetime.now(),
-            'initialization_end': None,
-            'setup_start': None,
-            'setup_end': None,
-            'simulation_start': None,
-            'simulation_end': None,
-            'cleanup_start': None,
-            'cleanup_end': None,
-            'total_duration': None,
-            'phase_durations': {
-                'initialization_duration': None,
-                'setup_duration': None,
-                'simulation_duration': None,
-                'cleanup_duration': None
-            },
-            'process_counts': {
-                'brokers_started': 0,
-                'federates_started': 0,
-                'brokers_completed': 0,
-                'federates_completed': 0,
-                'brokers_failed': 0,
-                'federates_failed': 0
-            }
-        }
+    # ---- read-only views of collaborator state (mutate through them, never assign) ----
+    metrics = property(lambda self: self.run_metrics.metrics)
+    broker_processes = property(lambda self: self.brokers.broker_processes)
+    _hierarchy_broker_config = property(lambda self: self.brokers._hierarchy_broker_config)
+    federate_processes = property(lambda self: self.launcher.federate_processes)
+    remote_executors = property(lambda self: self.launcher.remote_executors)
+    _pending_remote_federates = property(lambda self: self.launcher._pending_remote_federates)
+    _spawn_keys = property(lambda self: self.launcher._spawn_keys)
+    _perf_enabled = property(lambda self: self.run_metrics.perf_enabled)
+    _perf = property(lambda self: self.run_metrics.perf)
+    _perf_failure_reason = property(lambda self: self.run_metrics.perf_failure_reason)
+
+    def _write_perf_log(self):
+        self.run_metrics.write_perf_log(getattr(self, '_results_dir', None))
+
+    def _log_execution_summary(self):
+        self.run_metrics.log_execution_summary()
+
+    def get_execution_metrics(self):
+        """Return copy of current metrics dict."""
+        return self.run_metrics.get_execution_metrics()
+
+    def stop_all_brokers(self):
+        self.brokers.stop_all_brokers()
+
+    def _cleanup_remote_execution(self):
+        self.launcher._cleanup_remote_execution()
+
+    def _monitor_processes(self):
+        self.launcher._monitor_processes()
+
+    def _collect_remote_results(self):
+        self.launcher._collect_remote_results()
+
+    def _has_remote_federates(self) -> bool:
+        return has_remote_federates(self.config)
+
+    def _catalog_prep(self):
+        return CatalogPrep(self.config, self.logger, self.redis_client, self.simulation_id, self.dynamic_catalog_index_key)
+
+    def _upload_config_on_redis(self):
+        self._setup_redis_client()
+        # Push full scenario configuration:
+        self.redis_key = f"cosim:config:{self.simulation_id}"
+        redis_host = os.getenv('REDIS_HOST', 'localhost')
+        redis_port = default_redis_port()
+        redis_db = int(os.getenv('REDIS_DB', '0'))
+        self.redis_url = os.getenv('REDIS_URL', f'redis://{redis_host}:{redis_port}/{redis_db}')
+        # Remote federates reach Redis at manager_address on the same port/db the manager uses.
+        self.launcher.set_redis(self.redis_client, self.redis_url, self.redis_key, redis_port, redis_db)
+        self._catalog_prep()._upload_config(self.redis_key)
+
+    def _enrich_dynamic_catalog_metadata(self):
+        prep = self._catalog_prep()
+        prep._enrich_dynamic_catalog_metadata()
+        self.dynamic_catalog_index_key = prep.dynamic_catalog_index_key
+
+    def _assert_catalog_ready(self):
+        self._catalog_prep()._assert_catalog_ready()
 
     def _signal_handler(self, signum, frame):
         """
@@ -366,7 +360,7 @@ class ScenarioManager:
             if failed:
                 started = self.metrics['process_counts']['federates_started']
                 if self._perf_enabled:
-                    self._perf_failure_reason = f"federate_failed:{failed}/{started}"
+                    self.run_metrics.perf_failure_reason = f"federate_failed:{failed}/{started}"
                 raise RuntimeError(
                     f"{failed}/{started} federate(s) exited with a non-zero code — see the per-federate "
                     f"logs under {self.logger_system.scenario_log_dir}/federates/"
@@ -378,12 +372,12 @@ class ScenarioManager:
         except KeyboardInterrupt:
             self.logger.warning("\nKeyboard interrupt received. Shutting down...")
             if self._perf_enabled and not self._perf_failure_reason:
-                self._perf_failure_reason = "keyboard_interrupt"
+                self.run_metrics.perf_failure_reason = "keyboard_interrupt"
             success = False
         except Exception as e:
             self.logger.error(f"Scenario error: {e}")
             if self._perf_enabled and not self._perf_failure_reason:
-                self._perf_failure_reason = f"{type(e).__name__}: {e}"[:200]
+                self.run_metrics.perf_failure_reason = f"{type(e).__name__}: {e}"[:200]
             success = False
         finally:
             # Always cleanup (but only once due to lock mechanism)
@@ -478,119 +472,6 @@ class ScenarioManager:
         except Exception as e:
             self.logger.debug(f"Could not prune results folder {results_dir}: {e}")
 
-    def _write_perf_log(self):
-        """D3 perf log (scaling-study CONTRACT.md): reduce every federate's fragment
-        (`BaseFederate._write_perf_fragment`) plus this manager's own broker/spawn
-        timings into one `results/<scenario_name>/<sim_id>/perf.json`. No-op when
-        COSIM_PERF_LOG is unset. Never raises — perf logging must not affect cleanup
-        or the run's success/failure outcome.
-
-        Federates are separate subprocesses, so this manager cannot see per-tick
-        timing directly. Reduction across fragments (documented here per the
-        contract's "document whatever reduction you choose"):
-          - setup_s: max(fragment.ready_at) - scenario setup start. Both are wall-clock
-            time.time()/datetime.now(), exact for local federates; for distributed
-            federates this mixes clocks across machines (only as good as their NTP
-            sync). Falls back to the manager's own setup-phase duration if no fragment
-            recorded a ready_at (e.g. every federate died before its tick loop).
-          - sim_wall_s / n_ticks: each federate's own (first_tick_start -> last_tick_end)
-            span is measured on a single process's clock, so no cross-machine skew.
-            HELICS is lockstep, so the federate with the largest span is the one every
-            other federate waited on each tick ("the gating federate") — its span and
-            tick count become sim_wall_s/n_ticks.
-          - tick_mean_s/median_s/p95_s: computed from the gating federate's own
-            tick_times only (not pooled across federates) — a faster federate's tick
-            times would dilute the number that actually explains the wall-clock cost.
-          - failure_mode: a federate's own self-reported failure wins if present;
-            otherwise the manager-level reason captured in start_scenario's
-            except/failure-count paths; else null on clean success.
-        """
-        if not self._perf_enabled:
-            return
-        try:
-            repo_root = Path(__file__).resolve().parents[2]
-            sim_id = self.simulation_id[-15:]
-            results_dir = getattr(self, '_results_dir', None) or str(
-                repo_root / "results" / self.scenario_name / sim_id
-            )
-
-            fragments = []
-            if os.path.isdir(results_dir):
-                for frag_path in Path(results_dir).rglob('*_perf_fragment.json'):
-                    try:
-                        with open(frag_path) as f:
-                            fragments.append(json.load(f))
-                    except Exception as e:
-                        self.logger.warning(f"Could not read perf fragment {frag_path}: {e}")
-
-            setup_start_epoch = (
-                self.metrics['setup_start'].timestamp() if self.metrics.get('setup_start') else None
-            )
-            ready_ats = [f['ready_at'] for f in fragments if f.get('ready_at') is not None]
-            if ready_ats and setup_start_epoch is not None:
-                setup_s = max(ready_ats) - setup_start_epoch
-            else:
-                setup_s = self.metrics['phase_durations'].get('setup_duration') or 0.0
-
-            def _span(fragment):
-                if fragment.get('first_tick_start') is not None and fragment.get('last_tick_end') is not None:
-                    return fragment['last_tick_end'] - fragment['first_tick_start']
-                return 0.0
-
-            gating = max(fragments, key=_span, default=None)
-            if gating is not None and _span(gating) > 0:
-                sim_wall_s = _span(gating)
-                n_ticks = gating.get('n_ticks', 0)
-                tick_times = gating.get('tick_times') or []
-            else:
-                sim_wall_s = self.metrics['phase_durations'].get('simulation_duration') or 0.0
-                n_ticks = 0
-                tick_times = []
-
-            if tick_times:
-                tick_mean_s = statistics.mean(tick_times)
-                tick_median_s = statistics.median(tick_times)
-                tick_p95_s = self._percentile(tick_times, 0.95)
-            else:
-                tick_mean_s = 0.0
-                tick_median_s = 0.0
-                tick_p95_s = 0.0
-
-            failure_mode = next((f['failure_mode'] for f in fragments if f.get('failure_mode')), None)
-            if failure_mode is None:
-                failure_mode = getattr(self, '_perf_failure_reason', None)
-
-            perf_log = {
-                "sim_id": sim_id,
-                "scenario_name": self.scenario_name,
-                "setup_s": setup_s,
-                "broker_setup_s": self._perf.get('broker_setup_s', 0.0),
-                "federate_spawn_s": self._perf.get('federate_spawn_s', 0.0),
-                "sim_wall_s": sim_wall_s,
-                "n_ticks": n_ticks,
-                "tick_mean_s": tick_mean_s,
-                "tick_median_s": tick_median_s,
-                "tick_p95_s": tick_p95_s,
-                "failure_mode": failure_mode,
-            }
-
-            os.makedirs(results_dir, exist_ok=True)
-            perf_path = os.path.join(results_dir, "perf.json")
-            with open(perf_path, 'w') as f:
-                json.dump(perf_log, f, indent=2)
-            self.logger.info(f"Perf log written to {perf_path}")
-        except Exception as e:
-            self.logger.warning(f"Failed to write perf log: {e}")
-
-    @staticmethod
-    def _percentile(data, pct):
-        """Nearest-rank percentile without a numpy dependency (perf log keeps imports minimal)."""
-        if not data:
-            return 0.0
-        ordered = sorted(data)
-        idx = min(len(ordered) - 1, max(0, int(round(pct * (len(ordered) - 1)))))
-        return ordered[idx]
-
     def _setup_results_folder(self):
         repo_root = Path(__file__).resolve().parents[2]
         results_dir = str(repo_root / "results")
@@ -633,89 +514,6 @@ class ScenarioManager:
         rl._modify_config_for_online_training()
         self.end_time = rl.end_time
 
-    def _has_remote_federates(self) -> bool:
-        """True if any federate in the scenario sets `host:` (distributed SSH spawning).
-        TODO : what if a user set host but put the local one as host? should we check if the host is not localhost or just give a rule to be respected?
-        """
-        return any(
-            getattr(fed, 'host', None)
-            for federation in self.config.federations.values()
-            for fed in federation.federate_configs.values()
-        )
-
-    def _setup_remote_execution(self):
-        """Preflight-verify and deploy code to every remote machine used by ≥1 federate.
-
-        Must run before any broker starts: a machine that fails preflight aborts the
-        whole scenario before any local process (broker or federate) has been spawned.
-        No-op when the scenario has no `host:`-tagged federates — `self.remote_executors`
-        stays empty and every later remote-dispatch check short-circuits to the existing
-        local code path, unchanged.
-        """
-        if not self._has_remote_federates():
-            return
-
-        deployment = self.config.deployment
-        # SSH ControlPath must stay short: OpenSSH's unix_listener() appends a ~17-char
-        # random suffix to ControlPath before binding an AF_UNIX socket (sun_path cap is
-        # 108 bytes total). Building this under scenario_log_dir (logs/<scenario_name>/
-        # <timestamp>/ssh_control/cm-<alias>) let the scenario name (which often embeds
-        # federate count N) push the base path past the limit at high N — the socket bind
-        # then fails with "too long for Unix domain socket". Use a short, fixed-width
-        # temp-dir path instead, keyed by a short hash of scenario_name+timestamp so
-        # concurrent runs (and re-runs of the same scenario) never collide.
-        run_hash = hashlib.sha1(
-            f'{self.logger_system.scenario_name}_{self.logger_system.run_timestamp}'.encode()
-        ).hexdigest()[:8]
-        control_dir = os.path.join(tempfile.gettempdir(), 'cosim-ssh', run_hash)
-        project_root = str(Path(__file__).resolve().parents[2])
-
-        used_aliases = {
-            fed.host
-            for federation in self.config.federations.values()
-            for fed in federation.federate_configs.values()
-            if getattr(fed, 'host', None)
-        }
-
-        try:
-            for alias in used_aliases:
-                machine_conf = deployment.machines[alias]
-                executor = RemoteExecutor(
-                    machine_alias=alias,
-                    machine_conf=machine_conf,
-                    manager_address=deployment.manager_address,
-                    logger=self.logger,
-                    control_dir=control_dir,
-                )
-                self.logger.info(f"Opening ssh control master for remote machine '{alias}' ({machine_conf.host})...")
-                executor.open_master()
-                self.remote_executors[alias] = executor
-
-            scenario_log_dir_rel = str(self.logger_system.scenario_log_dir)
-            for alias, executor in self.remote_executors.items():
-                self.logger.info(f"Running preflight checks on remote machine '{alias}'...")
-                executor.verify()
-                self.logger.info(f"Deploying code to remote machine '{alias}'...")
-                executor.deploy(project_root)
-
-                # federate_launcher.py's FileHandler doesn't create parent dirs (matches
-                # local behavior, where FederationLogger pre-creates them) — the remote
-                # federates/ subdir must exist before any federate on this machine spawns.
-                machine_conf = deployment.machines[alias]
-                remote_federates_dir = os.path.join(machine_conf.workdir, scenario_log_dir_rel, 'federates')
-                rc, _, err = executor.run(['mkdir', '-p', remote_federates_dir], timeout=10)
-                if rc != 0:
-                    raise RuntimeError(f"[{alias}] failed to create remote federate log dir: {err.strip()}")
-        except Exception:
-            # Any single machine's preflight/deploy failure aborts the whole scenario.
-            # Close whatever control masters were already opened so we don't leak sockets.
-            for executor in self.remote_executors.values():
-                executor.close()
-            self.remote_executors = {}
-            raise
-
-        self.logger.info(f"Remote execution ready: {len(self.remote_executors)} machine(s) verified and deployed.")
-
     def _setup_classic_scenario(self):
         # Set up of timings, Synchronization variables
         self._scenario_setup_timing_vars()
@@ -725,7 +523,7 @@ class ScenarioManager:
         self._setup_results_folder()
         # Distributed SSH spawning: verify + deploy to remote machines before any
         # broker/federate process starts locally. No-op for fully local scenarios.
-        self._setup_remote_execution()
+        self.launcher._setup_remote_execution()
         # if self.config.multi_computer and self.config.multi_computer_config:
         #     self._setup_multi_computer_scenario() # TODO:  OLD replaced in remote execution multi computer must be implemented
         #else:
@@ -734,14 +532,14 @@ class ScenarioManager:
         # in) or fully explicit (validated for consistency) without ever producing
         # a broken HELICS wiring (mismatched protocols, missing broker addresses,
         # clashing ports/core names, wrong federate counts, ...).
-        self._normalize_broker_and_core_configs()
+        self.brokers._normalize_broker_and_core_configs()
         # Automatically add a main (hierarchy) broker when there is more than one
         # federation, so federations can talk to each other (e.g. the RL case).
         # (for now with this method only 2 level hierarchy is supported)
         if self._hierarchy_broker_config is not None:
             if self._perf_enabled:
                 _t0 = time.time()
-            self._start_local_hierarchy_broker(self._hierarchy_broker_config)
+            self.brokers._start_local_hierarchy_broker(self._hierarchy_broker_config)
             if self._perf_enabled:
                 self._perf['broker_setup_s'] += time.time() - _t0
         # uploading config for all federates
@@ -749,203 +547,16 @@ class ScenarioManager:
         self._enrich_dynamic_catalog_metadata()
         self._assert_catalog_ready()
         for federation_name, federation in self.config.federations.items():
-            self._setup_local_federation(federation_name, federation)
+            self.launcher._setup_local_federation(federation_name, federation)
         # Remote federates were only queued (by _create_federate ->
         # _create_remote_federate) above: this is where they actually spawn, one ssh
         # supervisor per machine, since a machine's federates can span federations.
         # No-op when the scenario is fully local.
         if self._perf_enabled:
             _t0 = time.time()
-        self._spawn_remote_batches()
+        self.launcher._spawn_remote_batches()
         if self._perf_enabled:
             self._perf['federate_spawn_s'] += time.time() - _t0
-
-    def _upload_config_on_redis(self):
-        
-        self._setup_redis_client()
-         # Push full scenario configuration:
-        self.redis_key = f"cosim:config:{self.simulation_id}"
-        redis_host = os.getenv('REDIS_HOST', 'localhost')
-        redis_port = default_redis_port()
-        redis_db = int(os.getenv('REDIS_DB', '0'))
-        self.redis_url = os.getenv('REDIS_URL', f'redis://{redis_host}:{redis_port}/{redis_db}')
-        # Kept for _redis_url_for: remote federates reach Redis at manager_address on the
-        # same port/db the manager itself uses (Redis always runs on the manager machine).
-        self._redis_port = redis_port
-        self._redis_db = redis_db
-
-        config_dict = self.config.model_dump()
-        self.logger.info(f"Storing scenario configuration in Redis. config={pp.pformat(config_dict)}")
-        if self.redis_client:
-                # Store config in Redis with 1 hour expiration
-                success = self.redis_client.set_json(self.redis_key, config_dict, expire_seconds=3600)
-                if not success:
-                    raise RuntimeError("Failed to store config in Redis!")
-                
-                self.logger.debug(f"Stored config in Redis at key: {self.redis_key}")
-        else:
-                raise RuntimeError("Redis client not initialized")
-
-    def _catalog_override_key(self, federation_name, federate_name, instance_id):
-        return f"cosim:catalog_override:{self.simulation_id}:{federation_name}:{federate_name}:{instance_id}"
-
-    def _resolve_csv_path_for_base_reader(self, csv_path):
-        if os.path.isabs(csv_path):
-            return csv_path
-        base_dir = os.path.join(os.path.dirname(__file__), "..", "models")
-        return os.path.abspath(os.path.join(base_dir, csv_path))
-
-    def _to_parameter_value(self, raw_value, instance_id):
-        if isinstance(raw_value, list):
-            if not raw_value:
-                return None
-            if instance_id < len(raw_value):
-                return raw_value[instance_id]
-            return raw_value[-1]
-        return raw_value
-
-    def _build_dynamic_base_csv_specs(self, federate_conf, instance_id):
-        params = federate_conf.model_configs.parameters or {}
-        csv_path = self._to_parameter_value(params.get("csv_path"), instance_id)
-        skip_rows = self._to_parameter_value(params.get("skip_rows", 0), instance_id)
-        if csv_path is None:
-            raise ValueError(f"Missing csv_path for dynamic model in federate '{federate_conf.name}'")
-
-        full_csv_path = self._resolve_csv_path_for_base_reader(str(csv_path))
-        if not os.path.exists(full_csv_path):
-            raise FileNotFoundError(f"CSV file not found for dynamic model: {full_csv_path}")
-
-        output_cols = [p.key for p in federate_conf.connections.publishes]
-        input_cols = [s.key for s in federate_conf.connections.subscribes]
-        required_cols = sorted(set(output_cols + input_cols))
-        if not required_cols:
-            raise ValueError(
-                f"Dynamic model '{federate_conf.model_configs.instantiation.model_name}' has no pub/sub columns in federate '{federate_conf.name}'"
-            )
-
-        df = pd.read_csv(full_csv_path, skiprows=int(skip_rows), usecols=required_cols)
-
-        def _python_scalar(value):
-            if hasattr(value, "item"):
-                return value.item()
-            return value
-
-        def _spec_for_column(col_name):
-            series = df[col_name]
-            if pd.api.types.is_integer_dtype(series):
-                ptype = "int"
-            elif pd.api.types.is_numeric_dtype(series):
-                ptype = "float"
-            else:
-                ptype = "string"
-
-            min_value = _python_scalar(series.min()) if pd.api.types.is_numeric_dtype(series) else None
-            max_value = _python_scalar(series.max()) if pd.api.types.is_numeric_dtype(series) else None
-            default_value = _python_scalar(series.iloc[0]) if len(series) > 0 else None
-
-            return {
-                "type": ptype,
-                "default_value": default_value,
-                "description": f"Dynamic spec inferred from CSV column '{col_name}'",
-                "unit": "-",
-                "min_value": min_value,
-                "max_value": max_value,
-                "required": True,
-                "tags": ["dynamic", "csv"],
-            }
-
-        outputs = {col: _spec_for_column(col) for col in output_cols}
-        inputs = {col: _spec_for_column(col) for col in input_cols}
-        return {
-            "inputs": inputs,
-            "outputs": outputs,
-            "model_name": federate_conf.model_configs.instantiation.model_name,
-            "source": {
-                "csv_path": full_csv_path,
-                "skip_rows": int(skip_rows),
-            },
-        }
-
-    def _enrich_dynamic_catalog_metadata(self):
-        """Populate scenario-scoped Redis overrides for models with dynamic IO metadata."""
-        if not self.redis_client:
-            raise RuntimeError("Redis client not initialized")
-
-        self.dynamic_catalog_index_key = f"cosim:catalog_override_index:{self.simulation_id}"
-        override_index = []
-
-        for federation_name, federation_conf in self.config.federations.items():
-            for federate_name, federate_conf in federation_conf.federate_configs.items():
-                model_name = federate_conf.model_configs.instantiation.model_name if federate_conf.model_configs else None
-                #  TODO this is the discriminant for dynamic enrichment (when i do not know attr before because like in csv reader depends from specific files and i'm using a generalized model)
-                #  need to use something different than model_name something like a category (dynamic_interfaces)
-                if model_name != "base_csv_reader":
-                    continue
-
-                n_instances = federate_conf.model_configs.instantiation.n_instances
-                for instance_id in range(n_instances):
-                    payload = self._build_dynamic_base_csv_specs(federate_conf, instance_id)
-                    override_key = self._catalog_override_key(federation_name, federate_name, instance_id)
-                    success = self.redis_client.set_json(override_key, payload, expire_seconds=3600)
-                    if not success:
-                        raise RuntimeError(f"Failed to store dynamic metadata at Redis key: {override_key}")
-                    override_index.append({
-                        "key": override_key,
-                        "model_name": model_name,
-                        "federation": federation_name,
-                        "federate": federate_name,
-                        "instance": instance_id,
-                    })
-                    self.logger.info(f"Dynamic catalog override written: {override_key}")
-
-        idx_ok = self.redis_client.set_json(self.dynamic_catalog_index_key, {"overrides": override_index}, expire_seconds=3600)
-        if not idx_ok:
-            raise RuntimeError(f"Failed to store dynamic catalog override index at key: {self.dynamic_catalog_index_key}")
-        self.logger.info(f"Dynamic catalog enrichment completed with {len(override_index)} override(s)")
-
-    def _assert_catalog_ready(self):
-        """Fail fast if required IO specs for RL spaces are missing before federate startup."""
-        if not self.redis_client:
-            raise RuntimeError("Redis client not initialized")
-
-        index = self.redis_client.get_json(self.dynamic_catalog_index_key) if self.dynamic_catalog_index_key else {"overrides": []}
-        override_keys = {item.get("key") for item in (index or {}).get("overrides", [])}
-
-        for federation_name, federation_conf in self.config.federations.items():
-            for federate_name, federate_conf in federation_conf.federate_configs.items():
-                if not getattr(federate_conf, "observed_models", None) and not getattr(federate_conf, "controlled_models", None):
-                    continue
-
-                for attr_key, model_name in (federate_conf.observed_models or {}).items():
-                    self._assert_attr_spec_available(attr_key, model_name, "outputs", override_keys)
-                for attr_key, model_name in (federate_conf.controlled_models or {}).items():
-                    self._assert_attr_spec_available(attr_key, model_name, "inputs", override_keys)
-
-    def _assert_attr_spec_available(self, attr_key, model_name, io_section, override_keys):
-        parts = attr_key.split(".")
-        if len(parts) < 4:
-            raise ValueError(f"Invalid attribute key format '{attr_key}'. Expected 'federation.federate.instance.attr'")
-        federation_name, federate_name, instance_raw = parts[0], parts[1], parts[2]
-        var_name = parts[-1]
-
-        override_key = self._catalog_override_key(federation_name, federate_name, int(instance_raw))
-        if override_key in override_keys:
-            override_payload = self.redis_client.get_json(override_key) or {}
-            if var_name in (override_payload.get(io_section, {}) or {}):
-                return
-
-        # fallback check on static catalog metadata uploaded by catalog_loader
-        catalog_index = self.redis_client.get_json("catalog:index") or {}
-        category_key = next((cat for cat, names in catalog_index.items() if model_name in names), None)
-        if category_key is None:
-            raise RuntimeError(
-                f"Catalog readiness failed: model '{model_name}' not found in static catalog and no dynamic override for '{attr_key}'"
-            )
-        model_doc = self.redis_client.get_json(f"catalog:{category_key}:{model_name}") or {}
-        if var_name not in (model_doc.get(io_section, {}) or {}):
-            raise RuntimeError(
-                f"Catalog readiness failed: missing '{io_section}.{var_name}' for model '{model_name}' required by '{attr_key}'"
-            )
 
     def _setup_multi_computer_scenario(self):
         """
@@ -978,839 +589,6 @@ class ScenarioManager:
         doc = self.redis_client.get_json(f"catalog:{category}:{name}") or {} if category else {}
         engine = (mc.user_defined or {}).get('fmu_engine', (doc.get('user_defined') or {}).get('fmu_engine'))
         return str(engine or '').lower()
-
-    def _setup_local_federation(self, federation_name, federation_conf):
-        """
-        Set up the federation by starting broker and all federates.
-        
-        This method orchestrates the federation startup process:
-        1. Starts the HELICS broker
-        2. Creates and starts all configured federates
-        """
-        self.logger.info(f"Setting up federation: {federation_name}...")
-
-        # Start broker for this federation (each federation has a broker)
-        if self._perf_enabled:
-            _t0 = time.time()
-        self._start_local_federation_broker(federation_conf.broker_config, federation_name)
-        if self._perf_enabled:
-            self._perf['broker_setup_s'] += time.time() - _t0
-
-        # Start all federates of one federation
-        for federate_name, federate_config in federation_conf.federate_configs.items():
-            if self._perf_enabled:
-                _t0 = time.time()
-            self._create_federate(federate_name, federate_config, federation_name)
-            if self._perf_enabled:
-                self._perf['federate_spawn_s'] += time.time() - _t0
-
-
-        self.logger.info("All federates started. Monitoring execution...")
-    
-    def _get_n_available_tcp_ports(self, n, exclude_ports=None):
-        exclude_ports = set(exclude_ports or [])
-        available_ports = []
-
-        _helics_lo, _helics_hi = helics_port_range()
-        for port in range(_helics_lo, _helics_hi):
-            if len(available_ports) >= n:
-                break
-            if port in exclude_ports:
-                continue
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-                try:
-                    s.bind(('', port))  # Try to bind specific port
-                    available_ports.append(port)
-                except OSError:
-                    pass  # Port is in use, skip
-
-        return available_ports
-    
-    def _broker_binds_externally(self, broker_conf):
-        """True if this broker must accept connections from other machines.
-
-        Keyed on the advertised host rather than on `_has_remote_federates()` so an
-        explicit LAN `broker_config.host` in the YAML is honored too. Loopback-advertised
-        brokers keep binding loopback only — an all-local scenario must not start
-        listening on every interface just because this code path grew a remote mode.
-        """
-        return bool(broker_conf.host) and broker_conf.host not in self.LOOPBACK_HOSTS
-
-    def _port_is_free(self, port):
-        """True if a broker could bind `port` on this machine right now.
-
-        Probing by bind rather than by connecting keeps the check passive: it never
-        opens a TCP connection to a broker's zmq socket, so it cannot be mistaken for
-        a malformed peer.
-
-        SO_REUSEADDR matters — it makes this probe agree with what the broker itself
-        can do. A broker that just exited leaves its federate connections in TIME_WAIT
-        for up to a minute; a plain bind() reports those ports as taken even though no
-        process is listening, so back-to-back runs of the same scenario would fail on a
-        port the broker would have bound fine. With SO_REUSEADDR, TIME_WAIT is ignored
-        (as the broker ignores it) while a live listener still fails the bind — which is
-        the only case worth reporting.
-        """
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            try:
-                s.bind(('', port))
-                return True
-            except OSError:
-                return False
-
-    def _broker_ports(self, broker_conf):
-        """Every port a broker occupies: the advertised one, plus zmq's paired reply socket."""
-        ports = [broker_conf.port]
-        if broker_conf.core_type == 'zmq':
-            ports.append(broker_conf.port + 1)
-        return ports
-
-    def _assert_broker_ports_free(self, broker_conf, label):
-        """Fail before spawning a broker whose ports are already taken.
-
-        Most often an orphaned broker from an earlier run: it keeps holding the port,
-        the new broker dies on bind, and every federate then times out against nothing.
-        Naming the real problem here beats debugging it from five federate timeouts.
-        """
-        taken = [str(p) for p in self._broker_ports(broker_conf) if not self._port_is_free(p)]
-        if taken:
-            raise RuntimeError(
-                f"{label}: port(s) {', '.join(taken)} already in use — most likely an orphaned broker "
-                f"from an earlier run. Find it with:  ps -eo pid,args | grep -F helics_broker"
-            )
-
-    def _wait_for_broker_listening(self, broker_process, broker_conf, label):
-        """Block until the broker is really accepting connections, or raise.
-
-        A brief sleep is not enough: a broker that cannot bind stays alive for several
-        seconds before giving up, so a short check sees a live process and reports
-        success — then every federate burns its full connection timeout against a broker
-        that was already dead, and the only real error sits in the broker log. Waiting
-        for the ports to actually be occupied surfaces the failure here instead.
-        """
-        ports = self._broker_ports(broker_conf)
-        deadline = time.time() + self.BROKER_STARTUP_TIMEOUT_S
-        while time.time() < deadline:
-            if broker_process.poll() is not None:
-                _, stderr = broker_process.communicate()
-                raise RuntimeError(
-                    f"{label} exited during startup with code {broker_process.returncode}: "
-                    f"{stderr.decode(errors='replace').strip() or '(no stderr output)'}"
-                )
-            if all(not self._port_is_free(p) for p in ports):
-                return
-            time.sleep(0.1)
-        raise RuntimeError(
-            f"{label} did not start listening on port(s) {', '.join(str(p) for p in ports)} "
-            f"within {self.BROKER_STARTUP_TIMEOUT_S}s"
-        )
-
-    def _normalize_broker_and_core_configs(self):
-        """
-        Resolve a fully-specified, internally-consistent broker/core/protocol
-        wiring for the whole scenario, supporting two authoring styles:
-
-          1. Explicit  - the YAML specifies broker_config (core_type/port/host/
-             federates) and/or per-federate core_name/core_type/broker_address.
-             Those values are kept and cross-checked for consistency.
-          2. Minimal   - some or all of the above are omitted. Sensible defaults
-             are filled in (protocol defaults to "tcp", ports/addresses are
-             auto-assigned, federate counts are derived, core names are
-             generated, broker addresses are derived from the federation broker).
-
-        HELICS constraints this enforces:
-          - Every broker and every federate core in the scenario must speak the
-            same wire protocol (core_type), including the hierarchy broker that
-            ties multiple federations together.
-          - Each federate must point at its own federation's broker address.
-          - Each federate's core_name must be globally unique.
-          - A federation broker's `federates` count must match the number of
-            federates that will actually connect to it.
-          - When more than one federation exists, a top-level hierarchy broker
-            is required so federations can see each other (e.g. the RL case).
-        """
-        federations = self.config.federations
-        n_federations = len(federations)
-
-        # ------------------------------------------------------------------
-        # 1. Resolve a single scenario-wide protocol (core_type).
-        #    HELICS brokers/cores cannot mix protocols, so rather than letting
-        #    each federation disagree we pick one value (first explicit one
-        #    found, defaulting to "tcp") and apply it everywhere.
-        # ------------------------------------------------------------------
-        explicit_core_types = {
-            federation_conf.broker_config.core_type
-            for federation_conf in federations.values()
-            if federation_conf.broker_config and federation_conf.broker_config.core_type
-        }
-        if len(explicit_core_types) > 1:
-            raise ValueError(
-                f"Inconsistent broker core_type across federations: {sorted(explicit_core_types)}. "
-                "HELICS requires every broker and federate core in a scenario to use the same protocol."
-            )
-        core_type = next(iter(explicit_core_types), 'tcp')
-        self.logger.info(f"Resolved scenario-wide HELICS protocol (core_type): '{core_type}'")
-
-        # Distributed scenarios on a non-single-socket protocol are a footgun worth naming
-        # up front: with `zmq`/`tcp` every federate core binds its OWN inbound listener
-        # (broker_port + 10 + n) and the broker dials back into it, so each remote must be
-        # directly reachable from the manager on those ports. That fails outright when the
-        # remotes sit behind NAT — the core advertises the private address it bound, the
-        # broker's reply is unroutable, and the only symptom is every remote federate dying
-        # with "core is unable to register and has timed out" long after a *successful* TCP
-        # connect. The `_ss` (single-socket) variants carry all traffic over the core's own
-        # outbound connection, need no inbound listener, and are NAT-proof.
-        if self._has_remote_federates() and not core_type.endswith('_ss'):
-            self.logger.warning(
-                f"Scenario has remote federates but core_type is '{core_type}'. Each remote "
-                f"federate core will bind its own port and the broker must reach it directly — "
-                f"this cannot work if the remotes are behind NAT, and needs the core port range "
-                f"open inbound on every remote otherwise. Prefer core_type: '{core_type}_ss' "
-                f"(single socket, outbound-only) for distributed runs. "
-                f"See docs/user_guide/distributed_deployment.md."
-            )
-
-        # ------------------------------------------------------------------
-        # 2. Reserve user-specified ports and pre-allocate enough free ones for
-        #    every broker that needs one (including the hierarchy broker).
-        # ------------------------------------------------------------------
-        reserved_ports = {
-            federation_conf.broker_config.port
-            for federation_conf in federations.values()
-            if federation_conf.broker_config and federation_conf.broker_config.port
-        }
-        n_to_assign = sum(
-            1 for federation_conf in federations.values()
-            if not (federation_conf.broker_config and federation_conf.broker_config.port)
-        )
-        if n_federations > 1:
-            n_to_assign += 1  # hierarchy (main) broker
-        auto_ports = deque(self._get_n_available_tcp_ports(n_to_assign, exclude_ports=reserved_ports))
-
-        def _next_free_port():
-            try:
-                port = auto_ports.popleft()
-            except IndexError:
-                raise RuntimeError("Could not find enough free local TCP ports to assign to HELICS brokers.")
-            reserved_ports.add(port)
-            return port
-
-        # ------------------------------------------------------------------
-        # 3. Normalize each federation's broker and propagate protocol, broker
-        #    address and a unique core name down to every federate it owns.
-        #    Brokers always run on the manager machine (placement rule: only
-        #    federates go remote). When ≥1 federate has `host:`, the broker's
-        #    default listen address becomes `deployment.manager_address`
-        #    (a LAN-reachable IP) instead of loopback, so remote federate
-        #    cores can dial in; an explicit YAML `broker_config.host` still
-        #    wins either way. Advertising the LAN address alone is NOT
-        #    enough to make the broker reachable: the zmq core still binds
-        #    its receive sockets to 127.0.0.1 by default regardless of the
-        #    advertised address, so `--local_interface=0.0.0.0` must be
-        #    passed explicitly whenever the broker's host isn't loopback
-        #    (see _broker_binds_externally).
-        # ------------------------------------------------------------------
-        default_broker_host = (
-            self.config.deployment.manager_address
-            if self.config.deployment and self._has_remote_federates()
-            else '127.0.0.1'
-        )
-        seen_core_names: Dict[str, str] = {}
-        for federation_name, federation_conf in federations.items():
-            broker_conf = federation_conf.broker_config
-
-            broker_conf.core_type = core_type
-            broker_conf.host = broker_conf.host or default_broker_host
-            if not broker_conf.port:
-                broker_conf.port = _next_free_port()
-            broker_conf.address = f'{broker_conf.host}:{broker_conf.port}'
-
-            n_federates = len(federation_conf.federate_configs)
-            if broker_conf.federates is None:
-                broker_conf.federates = n_federates
-            elif broker_conf.federates != n_federates:
-                raise ValueError(
-                    f"Federation '{federation_name}': broker_config.federates={broker_conf.federates} "
-                    f"does not match the {n_federates} federate(s) configured under federate_configs."
-                )
-
-            for federate_name, federate_conf in federation_conf.federate_configs.items():
-                qualified_name = f'{federation_name}.{federate_name}'
-
-                if federate_conf.core_type and federate_conf.core_type != core_type:
-                    self.logger.warning(
-                        f"Federate '{qualified_name}' requested core_type '{federate_conf.core_type}' "
-                        f"but the scenario protocol is '{core_type}'. Overriding it for consistency "
-                        "(HELICS requires a single protocol for every broker/core in a scenario)."
-                    )
-                federate_conf.core_type = core_type
-
-                # Every HELICS federate needs its OWN core, so core_name must be globally
-                # unique across the scenario. Rather than require the YAML to get this right
-                # (or fail on a wrong/duplicate value), assign a unique short human-readable
-                # name automatically: keep the YAML value only if it is free, otherwise fall
-                # back to the (already-unique-per-federation) federate name, then qualify with
-                # the federation, then suffix. This never raises.
-                requested = federate_conf.core_name
-                candidates = []
-                if requested:
-                    candidates.append(requested)
-                candidates.append(federate_name)
-                candidates.append(f'{federation_name}_{federate_name}')
-                core_name = next((c for c in candidates if c not in seen_core_names), None)
-                if core_name is None:
-                    base = f'{federation_name}_{federate_name}'
-                    i = 2
-                    while f'{base}_{i}' in seen_core_names:
-                        i += 1
-                    core_name = f'{base}_{i}'
-                if requested and core_name != requested:
-                    self.logger.info(
-                        f"Federate '{qualified_name}': core_name '{requested}' already in use "
-                        f"by '{seen_core_names[requested]}'; assigned unique core_name "
-                        f"'{core_name}' instead."
-                    )
-                federate_conf.core_name = core_name
-                seen_core_names[core_name] = qualified_name
-
-                # Each federate connects to its own federation's broker.
-                federate_conf.broker_address = broker_conf.address
-
-        # ------------------------------------------------------------------
-        # 4. Multiple federations need a hierarchy (main) broker above the
-        #    per-federation brokers so they can see each other (only a 2-level
-        #    hierarchy is supported for now).
-        # ------------------------------------------------------------------
-        self._hierarchy_broker_config = None
-        if n_federations > 1:
-            if self.config.multi_computer:
-                # TODO: localhost addresses won't be reachable from remote brokers;
-                # the hierarchy broker needs the host's public IP/hostname instead,
-                # and host:port combinations need their own validation.
-                self.logger.error("Broker hierarchy for multi-computer scenarios is not implemented yet.")
-            else:
-                main_port = _next_free_port()
-                self._hierarchy_broker_config = BrokerConfig(
-                    core_type=core_type,
-                    port=main_port,
-                    log_level=self.config.log_level,
-                    host=default_broker_host,
-                    address=f'{default_broker_host}:{main_port}',
-                    sub_brokers=n_federations,
-                )
-                # Bare host:port, NO '{core_type}://' scheme: the single-socket cores
-                # (zmq_ss/tcp_ss) are HELICS coreTypes, not URI schemes, so a
-                # 'zmq_ss://host:port' broker_address is malformed — the sub_broker never
-                # connects to the main broker and never binds its own port, hanging the
-                # whole run. helics_broker accepts a bare 'host:port' for every core_type
-                # (same form the federates already use for their broker_address).
-                main_broker_address = f'{default_broker_host}:{main_port}'
-                for federation_conf in federations.values():
-                    federation_conf.broker_config.broker_address = main_broker_address
-
-        self.logger.debug(
-            "Normalized broker/core configuration: "
-            f"protocol={core_type}, federations={ {name: fc.broker_config.address for name, fc in federations.items()} }, "
-            f"hierarchy_broker={self._hierarchy_broker_config.address if self._hierarchy_broker_config else None}"
-        )
-
-    def _start_local_hierarchy_broker(self, broker_conf):
-        """Start a hierarchy broker for multi-federation coordination."""
-        self.logger.info("Starting local hierarchy broker...")
-        try:
-
-
-            broker_logger = self._broker_cmd_logger_set('main')
-            broker_cmd = [
-                'helics_broker',
-                f'--sub_brokers={broker_conf.sub_brokers}',
-                f'--port={broker_conf.port}',
-                f'--loglevel={broker_conf.log_level.to_helics_level()}',
-                f'--coreType={broker_conf.core_type}',
-                '--name=main.broker'
-            ]
-            if self._broker_binds_externally(broker_conf):
-                # The zmq core binds its receive sockets to 127.0.0.1 by default no
-                # matter what host is advertised, so remote federates time out against
-                # a socket that never accepted them. Bind all interfaces explicitly.
-                broker_cmd.append('--local_interface=0.0.0.0')
-            
-            broker_logger.info(f"Broker command: {' '.join(broker_cmd)}")
-            self.logger.info(f"Starting hierarchy broker cmd: {' '.join(broker_cmd)}")
-            self._assert_broker_ports_free(broker_conf, 'Hierarchy broker')
-            broker_log_file = self.logger_system.scenario_log_dir / "brokers" / "main_broker_process.log"
-            
-            # Create environment with log file path TODO: for multiple brokers we need to create multiple env vars
-            env = os.environ.copy()
-            env['BROKER_LOG_FILE'] = str(broker_log_file)
-            env['BROKER_NAME'] = "main.broker"
-            
-            broker_process = subprocess.Popen(
-                broker_cmd, 
-                preexec_fn=os.setsid,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                env=env
-            )
-
-            # Registered before the readiness wait can raise, so a broker that spawned
-            # but failed to bind is still tracked for cleanup rather than orphaned.
-            self.broker_processes.append(broker_process)
-            try:
-                self._wait_for_broker_listening(broker_process, broker_conf, 'Hierarchy broker')
-            except RuntimeError as e:
-                self.logger.error(str(e))
-                broker_logger.error(str(e))
-                raise
-
-            success_msg = f"Broker started and listening with PID: {broker_process.pid}"
-            self.logger.info(success_msg)
-            broker_logger.info(success_msg)
-            self.metrics['process_counts']['brokers_started'] += 1
-            self._start_broker_log_reader(broker_process, broker_logger)
-                
-            
-        
-        except Exception as e:
-            self.logger.error(f"Exception during broker startup: {str(e)}")
-            broker_logger.error(f"Exception during broker startup: {str(e)}")
-            raise
-    
-    def _start_local_federation_broker(self, broker_conf, federation_name):
-        """Start HELICS broker for a federation with logging support."""
-        
-        try:
-            broker_logger = self._broker_cmd_logger_set(federation_name)
-            
-            broker_cmd = [
-                'helics_broker',
-                f'--federates={broker_conf.federates}',
-                f'--port={broker_conf.port}',
-                f'--loglevel={broker_conf.log_level.to_helics_level()}',
-                f'--coreType={broker_conf.core_type}',
-                f'--name={federation_name}.broker',
-                f'--broker_address={broker_conf.broker_address}' if broker_conf.broker_address else ''
-            ]
-            if self._broker_binds_externally(broker_conf):
-                # The zmq core binds its receive sockets to 127.0.0.1 by default no
-                # matter what host is advertised, so remote federates time out against
-                # a socket that never accepted them. Bind all interfaces explicitly.
-                broker_cmd.append('--local_interface=0.0.0.0')
-            
-            broker_logger.info(f"Broker command: {' '.join(broker_cmd)}")
-            self.logger.info(f"Starting broker for federation {federation_name} cmd: {' '.join(broker_cmd)}")
-            self._assert_broker_ports_free(broker_conf, f"Broker for federation '{federation_name}'")
-
-            # Create log file path for broker process
-            broker_log_file = self.logger_system.scenario_log_dir / "brokers" / f"broker_{federation_name}_process.log"
-            
-            # Create environment with log file path TODO: for multiple brokers we need to create multiple env vars
-            env = os.environ.copy()
-            env['BROKER_LOG_FILE'] = str(broker_log_file)
-            env['BROKER_NAME'] = f"{federation_name}.broker"
-            
-            broker_process = subprocess.Popen(
-                broker_cmd, 
-                preexec_fn=os.setsid,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                env=env
-            )
-            # Registered before the readiness wait can raise, so a broker that spawned
-            # but failed to bind is still tracked for cleanup rather than orphaned.
-            self.broker_processes.append(broker_process)
-            try:
-                self._wait_for_broker_listening(
-                    broker_process, broker_conf, f"Broker for federation '{federation_name}'")
-            except RuntimeError as e:
-                self.logger.error(str(e))
-                broker_logger.error(str(e))
-                raise
-
-            success_msg = f"Broker started and listening with PID: {broker_process.pid}"
-            self.logger.info(success_msg)
-            broker_logger.info(success_msg)
-            self.metrics['process_counts']['brokers_started'] += 1
-            self._start_broker_log_reader(broker_process, broker_logger)
-
-        except Exception as e:
-            self.logger.error(f"Exception during broker startup: {str(e)}")
-            broker_logger.error(f"Exception during broker startup: {str(e)}")
-            raise
-    
-    def _start_broker_log_reader(self, process: subprocess.Popen, broker_logger: logging.Logger):
-        """Spawn daemon threads that drain broker stdout/stderr into broker_logger."""
-        def _drain(stream, log_fn):
-            try:
-                for raw in stream:
-                    line = raw.decode('utf-8', errors='replace').rstrip()
-                    if line:
-                        log_fn(f"[HELICS] {line}")
-            except Exception:
-                pass
-
-        threading.Thread(target=_drain, args=(process.stdout, broker_logger.debug), daemon=True).start()
-        threading.Thread(target=_drain, args=(process.stderr, broker_logger.warning), daemon=True).start()
-
-    def _broker_cmd_logger_set(self, subsystem_name):
-        broker_logger = self.logger_system.get_broker_logger(
-            broker_name=f"{subsystem_name}_broker",
-            federation_name=subsystem_name
-        )
-        broker_path = shutil.which('helics_broker')
-        if not broker_path:
-            error_msg = "helics_broker executable not found"
-            self.logger.error(error_msg)
-            broker_logger.error(error_msg)
-            raise RuntimeError(f"{error_msg}. Please ensure HELICS is installed and in your PATH.")
-        return broker_logger
-    
-    def _build_federate_args(self, federate_name, federate_config, federation_name, redis_url, log_file):
-        """Build the federate_launcher.py CLI arg list, shared by the local and remote spawn paths.
-
-        Args:
-            redis_url: Redis URL this federate should use (see `_redis_url_for`).
-            log_file: path (local or remote) for the federate's own file logger.
-
-        Returns:
-            List[str]: args only, WITHOUT the leading interpreter/script tokens — the
-            local path prepends `['python', <local launcher path>]`, the remote path
-            prepends the remote python invocation + `'src/core/federate_launcher.py'`.
-        """
-        return [
-            '--name', federate_name,
-            '--scenario_name', self.scenario_name,
-            '--federation_name', federation_name,
-            '--type', federate_config.type,
-            '--simid', self.simulation_id,
-            '--redis-url', redis_url,
-            '--redis-key', self.redis_key,
-            '--log-file', log_file,
-            '--log-level', federate_config.log_level.value,
-        ]
-
-    def _redis_url_for(self, federate_config) -> str:
-        """Redis URL a federate should use: manager_address for a remote federate (Redis always
-        runs on the manager machine, alongside the manager itself), else the manager's own
-        `self.redis_url` unchanged."""
-        if getattr(federate_config, 'host', None):
-            return f'redis://{self.config.deployment.manager_address}:{self._redis_port}/{self._redis_db}'
-        return self.redis_url
-
-    def _create_federate(self, federate_name, federate_config, federation_name):
-        """Create and start one federate, dispatching to local Popen or remote ssh spawn.
-
-        Both paths append their process handle to `self.federate_processes`, so
-        `_monitor_processes`/`_emergency_cleanup` need no branching of their own.
-        """
-        host_alias = getattr(federate_config, 'host', None)
-        if host_alias:
-            return self._create_remote_federate(federate_name, federate_config, federation_name, host_alias)
-        return self._create_local_federate(federate_name, federate_config, federation_name)
-
-    def _create_local_federate(self, federate_name, federate_config, federation_name):
-        """
-        Create and start a federate subprocess with logging support.
-        Uses Redis for configuration distribution.
-
-        Args:
-            federate_config: Configuration object for the federate
-
-        Returns:
-            subprocess.Popen: The created federate process
-        """
-
-        try:
-            # Path to Federate class script depending on the type of federate
-            federate_launcher = os.path.join(os.path.dirname(__file__), 'federate_launcher.py')
-
-            # Create log file path for this federate (this will be used by the subprocess)
-            federate_log_file = self.logger_system.scenario_log_dir / "federates" / f"federate_{federate_name}.log"
-
-            args = self._build_federate_args(
-                federate_name, federate_config, federation_name,
-                redis_url=self.redis_url,
-                log_file=str(federate_log_file),
-            )
-            cmd = ['python', federate_launcher] + args
-
-            self.logger.info(f"Creating local federate: {federate_name} (type: {federate_config.type})")
-
-            # Capture subprocess stdout/stderr to a file so uncaught exceptions / tracebacks
-            # (which bypass the federate's own logger) are visible instead of being lost in an
-            # undrained PIPE. Separate from the federate's logger file to avoid handler clashes.
-            stdio_path = self.logger_system.scenario_log_dir / "federates" / f"federate_{federate_name}.stdio.log"
-            stdio_file = open(stdio_path, 'wb')
-
-            # Create subprocess in new process group for proper cleanup
-            process = subprocess.Popen(
-                cmd,
-                preexec_fn=os.setsid,  # Create new process group
-                stdout=stdio_file,
-                stderr=subprocess.STDOUT
-            )
-            success_msg = f"Federate process started with PID: {process.pid}"
-            self.logger.info(success_msg)
-
-            self.federate_processes.append(process)
-            self.metrics['process_counts']['federates_started'] += 1
-            return process
-
-        except Exception as e:
-            error_msg = f"Exception during Local Federate Creation: {str(e)}"
-            self.logger.error(error_msg)
-            raise
-
-    def _create_remote_federate(self, federate_name, federate_config, federation_name, host_alias):
-        """Queue a federate to be started on a remote machine; does NOT spawn it yet.
-
-        Remote federates are started per machine, in one batch, by `_spawn_remote_batches`
-        once every federation has been set up — so this only records the spec. Federates on
-        a machine can come from different federations, and one ssh session must cover all of
-        them, which is why the spawn cannot happen here.
-
-        Mirrors `_create_local_federate`'s log layout on the remote filesystem: since
-        `logger_system.scenario_log_dir` is already relative to the project root
-        (e.g. `logs/<scenario>/<run_timestamp>`), the identical relative path resolved
-        against the machine's `workdir` gives the remote log location — `T5`'s rsync-back
-        then merges it into the same local directory tree with no path translation needed.
-        """
-        try:
-            machine_conf = self.config.deployment.machines[host_alias]
-            scenario_log_dir_rel = str(self.logger_system.scenario_log_dir)
-
-            remote_log_file = os.path.join(
-                machine_conf.workdir, scenario_log_dir_rel, 'federates', f'federate_{federate_name}.log'
-            )
-            remote_stdio_file = os.path.join(
-                machine_conf.workdir, scenario_log_dir_rel, 'federates', f'federate_{federate_name}.stdio.log'
-            )
-
-            args = self._build_federate_args(
-                federate_name, federate_config, federation_name,
-                redis_url=self._redis_url_for(federate_config),
-                log_file=remote_log_file,
-            )
-
-            self.logger.info(
-                f"Queuing remote federate: {federate_name} (type: {federate_config.type}) on '{host_alias}'"
-            )
-            self._pending_remote_federates.setdefault(host_alias, []).append({
-                'name': federate_name,
-                'args': ['src/core/federate_launcher.py'] + args,
-                'stdio': remote_stdio_file,
-            })
-
-        except Exception as e:
-            error_msg = f"Exception during Remote Federate Creation ('{host_alias}'): {str(e)}"
-            self.logger.error(error_msg)
-            raise
-
-    def _spawn_remote_batches(self):
-        """Start one supervisor per remote machine, each covering all that machine's federates.
-
-        Publishes every machine's federate list to Redis and opens a single ssh session per
-        machine running `remote_spawner.py`, which reads that list and supervises the
-        federates locally. One session per machine (rather than per federate) is what keeps
-        the manager's cost O(machines) and stays clear of sshd's per-connection session cap —
-        see `remote_spawner`'s module docstring.
-
-        The returned ssh child is the handle for the *whole machine*: it exits non-zero as
-        soon as any federate on that machine fails, so `_monitor_processes` still fails the
-        run fast. `_cosim_weight`/`_cosim_label` carry how many federates the handle stands
-        for, so the counters stay in federates rather than in ssh children.
-        """
-        for alias, specs in self._pending_remote_federates.items():
-            executor = self.remote_executors[alias]
-            machine_conf = self.config.deployment.machines[alias]
-
-            spawn_key = f"cosim:spawn:{self.simulation_id}:{alias}"
-            if not self.redis_client.set_json(spawn_key, {'federates': specs}, expire_seconds=3600):
-                raise RuntimeError(f"[{alias}] failed to publish federate list to Redis at {spawn_key}")
-            self._spawn_keys.append(spawn_key)
-
-            supervisor_log = os.path.join(
-                machine_conf.workdir, str(self.logger_system.scenario_log_dir),
-                'federates', f'_spawner_{alias}.log'
-            )
-            process = executor.spawn_many(
-                spawn_key,
-                redis_url=f'redis://{self.config.deployment.manager_address}:{self._redis_port}/{self._redis_db}',
-                remote_log_file=supervisor_log,
-            )
-            process._cosim_weight = len(specs)
-            process._cosim_label = f"Remote machine '{alias}' ({len(specs)} federates)"
-
-            self.logger.info(
-                f"Remote supervisor started on '{alias}' for {len(specs)} federate(s) "
-                f"(ssh child PID: {process.pid})"
-            )
-            self.federate_processes.append(process)
-            self.metrics['process_counts']['federates_started'] += len(specs)
-
-
-
-
-
-
-
-
-    def _monitor_processes(self):
-        """Poll until every federate exits, then wait briefly for the brokers to follow.
-
-        Only the federates are waited on unconditionally: they are the simulation, and a
-        broker exits on its own once every federate has disconnected. Waiting on brokers
-        with the same `while` hangs forever in the failure case — if the federates all die
-        before registering (unreachable broker, bad config), the broker goes on waiting for
-        federates that will never arrive and nothing ever exits. So once no federate is
-        left, give the brokers a grace period to shut down cleanly and let
-        `_emergency_cleanup` terminate whatever is still standing.
-        """
-        active_federates = list(self.federate_processes)
-        active_brokers = list(self.broker_processes)
-        self.logger.info(f"Monitoring {len(active_federates)} federates, {len(active_brokers)} brokers")
-
-        while active_federates:
-            time.sleep(1)
-            active_federates = self._collect_completed(
-                active_federates, 'Federate', 'federates_completed', 'federates_failed')
-            active_brokers = self._collect_completed(
-                active_brokers, 'Broker', 'brokers_completed', 'brokers_failed')
-
-            # A HELICS federation is all-or-nothing: every declared federate must join for
-            # it to form. Once one has died the survivors can never proceed — they block
-            # inside HELICS waiting for a peer that will never arrive, exit on their own
-            # never, and waiting on them hangs the run forever (which is how brokers and
-            # federates got orphaned by hand-killed managers). Stop waiting and let cleanup
-            # terminate them, so the run fails fast with its logs collected.
-            failed = self.metrics['process_counts']['federates_failed']
-            if failed and active_federates:
-                self.logger.error(
-                    f"{failed} federate(s) failed — the federation can no longer form. "
-                    f"Abandoning {len(active_federates)} federate(s) still blocked in HELICS; "
-                    "cleanup will terminate them."
-                )
-                break
-
-        deadline = time.time() + self.BROKER_SHUTDOWN_GRACE_S
-        while active_brokers and time.time() < deadline:
-            time.sleep(1)
-            active_brokers = self._collect_completed(
-                active_brokers, 'Broker', 'brokers_completed', 'brokers_failed')
-
-        if active_brokers:
-            self.logger.warning(
-                f"{len(active_brokers)} broker(s) still alive {self.BROKER_SHUTDOWN_GRACE_S}s after the last "
-                "federate exited; cleanup will terminate them."
-            )
-        self.logger.info("Monitoring finished: no federates left running")
-        self._log_execution_summary()
-
-    def _collect_completed(self, processes, label, count_key, fail_key):
-        """Remove finished processes, log result, update counters. Returns still-running list.
-
-        A remote machine's handle is one ssh child standing for all that machine's federates,
-        so counters advance by `_cosim_weight` (set in `_spawn_remote_batches`) rather than by
-        one per process — keeping the totals in federates. `_cosim_label` names what actually
-        finished; without it a batch would report as a single anonymous "Federate".
-        """
-        still_running = []
-        for p in processes:
-            weight = getattr(p, '_cosim_weight', 1)
-            name = getattr(p, '_cosim_label', label)
-            if p.poll() is None:
-                still_running.append(p)
-            elif p.returncode == 0:
-                self.logger.info(f"✓ {name} completed")
-                self.metrics['process_counts'][count_key] += weight
-            else:
-                self.logger.error(f"✗ {name} failed with code {p.returncode}")
-                self.metrics['process_counts'][fail_key] += weight
-        return still_running
-
-    def _collect_remote_results(self):
-        """rsync results + logs back from every remote machine after the run.
-
-        Called on the success path once `_monitor_processes` returns (all federate
-        ssh children — hence the remote federates — have exited, so `sink: json` is
-        fully written and `sink: parquet` is finalized). Every remote federate wrote
-        distinct files under the *same* relative `results/<scenario>/<sim_id>/` and
-        `logs/<scenario>/<run_timestamp>/` layout the manager uses, so merging each
-        machine's tree into the manager's local dirs is collision-free (no `--delete`
-        on collect — `RemoteExecutor.collect`).
-
-        A collection failure is logged (ERROR + manual-rsync hint) but never raised:
-        a run whose results are sitting valid on a remote disk must not be reported
-        as failed just because the copy-back hiccuped.
-
-        Results and logs are collected independently. A run whose federates died early
-        never created a remote results dir, and sharing one try/except let that expected
-        rsync failure skip the log collection that follows — stranding the remote logs on
-        the remote box in exactly the case they are needed to explain the failure.
-        """
-        if not self.remote_executors:
-            return
-
-        sim_id = self.simulation_id[-15:]
-        repo_root = Path(__file__).resolve().parents[2]
-        scenario_log_dir_rel = str(self.logger_system.scenario_log_dir)
-
-        local_results = str(repo_root / "results" / self.scenario_name / sim_id)
-        local_logs = str(repo_root / scenario_log_dir_rel)
-
-        for alias, executor in self.remote_executors.items():
-            machine_conf = self.config.deployment.machines[alias]
-            remote_results = os.path.join(machine_conf.workdir, "results", self.scenario_name, sim_id)
-            remote_logs = os.path.join(machine_conf.workdir, scenario_log_dir_rel)
-            self.logger.info(f"Collecting results + logs back from remote machine '{alias}'...")
-            for what, remote_dir, local_dir in (
-                ('results', remote_results, local_results),
-                ('logs', remote_logs, local_logs),
-            ):
-                try:
-                    executor.collect(remote_dir, local_dir)
-                except Exception as e:
-                    target = f"{machine_conf.user}@{machine_conf.host}" if machine_conf.user else machine_conf.host
-                    self.logger.error(
-                        f"[{alias}] failed to collect remote {what}: {e}. "
-                        f"Manually retrieve with: rsync -az {target}:{remote_dir}/ {local_dir}/"
-                    )
-
-    def _cleanup_remote_execution(self):
-        """Remote-machine teardown for `_emergency_cleanup`. Never raises.
-
-        Belt-and-suspenders: the `-tt` pty in `RemoteExecutor.spawn` already
-        propagates SIGHUP to the remote federate when the local ssh child is killed,
-        but a `pkill -f <simulation_id>` guarantees no orphaned `federate_launcher`
-        survives on a remote box (`simulation_id` is unique per run → the pattern
-        only ever matches this run's federates). Then every ssh ControlMaster socket
-        is closed. Each step is wrapped so an ssh failure during teardown can never
-        turn a clean run into a crash, nor mask the original error on a failing one.
-        """
-        if not self.remote_executors:
-            return
-
-        control_dirs = set()
-        for alias, executor in self.remote_executors.items():
-            try:
-                # rc=1 (no match) is fine — we ignore the return code.
-                executor.run(['pkill', '-f', self.simulation_id], timeout=10)
-            except Exception as e:
-                self.logger.warning(f"[{alias}] remote federate sweep failed during cleanup: {e}")
-            try:
-                executor.close()
-            except Exception as e:
-                self.logger.warning(f"[{alias}] closing ssh control master failed during cleanup: {e}")
-            control_dirs.add(executor.control_dir)
-
-        # The ssh ControlPath dir lives under the system temp dir (see
-        # _setup_remote_execution), not under the scenario's logs/ tree — remove it here
-        # so it doesn't linger once every control socket in it is closed.
-        for control_dir in control_dirs:
-            shutil.rmtree(control_dir, ignore_errors=True)
-
-        self.remote_executors = {}
 
     def stop_federation(self):
         """
@@ -1865,70 +643,6 @@ class ScenarioManager:
             })
         
         return status
-
-    def stop_all_brokers(self):
-        """
-        Stop all broker processes specifically.
-        Useful for debugging or partial shutdowns.
-        """
-        self.logger.info("Stopping all broker processes...")
-        for i, process in enumerate(self.broker_processes):
-            if process and process.poll() is None:
-                try:
-                    self.logger.info(f"Stopping broker {i} (PID: {process.pid})")
-                    os.killpg(os.getpgid(process.pid), signal.SIGTERM)
-                    try:
-                        process.wait(timeout=3)
-                        self.logger.info(f"Broker {i} stopped gracefully")
-                    except subprocess.TimeoutExpired:
-                        self.logger.warning(f"Force killing broker {i}")
-                        os.killpg(os.getpgid(process.pid), signal.SIGKILL)
-                except (ProcessLookupError, OSError):
-                    self.logger.warning(f"Broker {i} already terminated")
-
-    def _log_execution_summary(self):
-        """Log phase timings and process counts, save to JSON."""
-        if not hasattr(self, 'logger') or not self.logger:
-            return
-        self.logger.info("=" * 60)
-        self.logger.info("EXECUTION SUMMARY")
-        for key, duration in self.metrics['phase_durations'].items():
-            if duration is not None:
-                self.logger.info(f"  {key}: {duration:.3f}s")
-        if self.metrics['total_duration']:
-            self.logger.info(f"  total: {self.metrics['total_duration']:.3f}s")
-        counts = self.metrics['process_counts']
-        self.logger.info(
-            f"  brokers {counts['brokers_completed']}/{counts['brokers_started']}, "
-            f"federates {counts['federates_completed']}/{counts['federates_started']}"
-        )
-        if counts['federates_failed'] or counts['brokers_failed']:
-            self.logger.error(
-                f"  FAILED: {counts['federates_failed']} federate(s), {counts['brokers_failed']} broker(s)"
-            )
-        self.logger.info("=" * 60)
-        try:
-            metrics_file = self.logger_system.scenario_log_dir / "execution_metrics.json"
-            serializable = {}
-            for key, value in self.metrics.items():
-                if isinstance(value, datetime):
-                    serializable[key] = value.isoformat() if value else None
-                elif isinstance(value, dict):
-                    serializable[key] = {
-                        k: (v.isoformat() if isinstance(v, datetime) else v)
-                        for k, v in value.items()
-                    }
-                else:
-                    serializable[key] = value
-            with open(metrics_file, 'w') as f:
-                json.dump(serializable, f, indent=2)
-            self.logger.info(f"Metrics saved to: {metrics_file}")
-        except Exception as e:
-            self.logger.warning(f"Failed to save metrics: {e}")
-
-    def get_execution_metrics(self):
-        """Return copy of current metrics dict."""
-        return self.metrics.copy()
 
 
 
