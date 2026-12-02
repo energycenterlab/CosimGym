@@ -20,7 +20,7 @@
 - [x] **R1b** — Estrazione `brokers`, `federate_launching`, `catalog_prep`, `run_metrics` (nessun cambio di comportamento)
 - [x] **R2** — Fix dei difetti del codice spostato (F-06, F-07, F-08, F-20, F-21, F-22, F-23, F-24, F-25)
 - [x] **R3** — Pulizia del codice morto e ottimizzazioni (proposte D-*/O-*, approvate dall'autore all'avvio della fase)
-  - **Esito**: D-1…D-6 e §18 fatti (metodi morti e `multi_computer` rimossi, offline/mixed → `NotImplementedError` con puntatore a `docs/future_and_TODOs/rl_offline_training_plan.md`, `start_scenario` restituisce l'esito e `main()` esce 1). O-1/O-2/O-4 fatti; O-3 non implementato (un solo `set_json` per istanza, guadagno trascurabile); O-6 lasciato com'è, misura in `docs/future_and_TODOs/process_monitor_scale_followups.md`. Dettagli: `scenario_manager_refactor_changes.md`.
+  - **Esito**: D-1…D-6 e §18 fatti (metodi morti e `multi_computer` rimossi, offline/mixed → `NotImplementedError` con puntatore a `docs/future_and_TODOs/rl_offline_training_plan.md`, `start_scenario` restituisce l'esito e `main()` esce 1). O-1/O-2/O-4 fatti; O-3 non implementato (un solo `set_json` per istanza, guadagno trascurabile); O-6 lasciato com'è, misura in `docs/future_and_TODOs/process_monitor_scale_followups.md`. Regression suite 48 passed / 0 FAILED / 3 xfail, golden invariato. Dettagli: `scenario_manager_refactor_changes.md`.
 
 Dopo tutte le fasi dei due piani: **S10** del piano di semantica (ricreare e aggiornare l'artifact «Review
 CosimGym»). R2 e R3 vanno fatte prima di S10.

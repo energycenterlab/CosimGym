@@ -12,7 +12,7 @@ Phase **R3** of `docs/changes_reports/scenario_manager_refactor_plan.md` (dead c
 Branch `ScenarioManager-refactoring` (R2 = `d7abe45`). R3 **implemented, ticked in the plan with an Esito, NOT committed**.
 
 - pytest `--ignore=tests/regression_suite.py`: 563 passed (baseline 538 + 25 new), 5 skipped. With `GOLDEN_SLOW=1`: 566 passed, 2 skipped; `scenario_manager_golden.json` untouched.
-- **Regression suite**: launched in the background at the end of the session (log: scratchpad `regression.txt`); result NOT known when this was written. Expected 48 passed / 0 FAILED / 3 xfail (never run with pv_batt_DQN/SAC in COMBOS). **Check it before committing; the plan's R3 gate depends on it.** If lost, rerun `python tests/regression_suite.py` (env PATH as in CLAUDE.md).
+- **Regression suite** (con pv_batt_DQN/SAC in COMBOS, prima volta): 48 passed / 0 FAILED / 3 xfail (sync_delay_probe, simple_test_rlagent, Adelaide_test). Gate R3 chiuso.
 - Code graph rebuilt after the changes.
 
 ### Done (details in `docs/changes_reports/scenario_manager_refactor_changes.md`)
@@ -50,5 +50,5 @@ Branch `ScenarioManager-refactoring` (R2 = `d7abe45`). R3 **implemented, ticked 
 - graphify not rebuilt (docs changed).
 
 ## Next steps
-1. Read the regression result; if green, author commits per hunk map (nothing committed by Claude).
-2. Then S1 per the plan / S10.
+1. Author commits R3 per hunk map (nothing committed by Claude).
+2. Next phase: S1 of `synchronization_semantics_plan.md` (then S2…, S10 last).
