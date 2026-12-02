@@ -88,18 +88,6 @@ or `import ray` segfaults (exit 139). Repro: `python -c "import helics, torch"` 
   later loads torch/ray will still crash — follow the same pattern.
 - **Root fix (upstream):** the pyhelics wheel should not export its static libstdc++ symbols.
 
-## 8. `synchronization.default_subscription_causality` is ignored  (MEDIUM)
-
-Setting `default_subscription_causality: next_step` has no effect: `FedSubscription.causality`
-already defaults to `"same_step"` (`src/utils/config_dataclasses.py:184`), so
-`SyncPlanner._normalize_subscription_causality` (`src/core/orchestration/sync_planner.py`) never falls back
-to the scenario default.
-
-- **Workaround:** set `causality:` on each subscription.
-- **Fix:** S1/S4 of `docs/changes_reports/synchronization_semantics_plan.md` (causality resolved once and
-  persisted). 12 scenarios declare `default_subscription_causality: next_step` and silently run `same_step`
-  (list in the plan, S8).
-
 ## 9. RL scenario residual bugs (from code reading, not re-run)  (MEDIUM)
 
 Detail in `docs/future_and_TODOs/scenario_yaml_TODO.md`.
@@ -175,23 +163,6 @@ The hostname/IPv6 theory recorded earlier was wrong (a shim giving `127.0.0.1` d
 - Inputs only exist if the IDF exposes an actuator / schedule / EMS global for them; the model does not write EMS code (a name that cannot be resolved fails at start-up, after sizing).
 - Key patterns (`*`) need one extra EnergyPlus run per IDF (cached); meters and globals are not expanded.
 - BaseModel logs a "not defined in catalog, Not initialized" warning per `eplus_io` name (cosmetic).
-
-## 16. `next_step` on a feedback edge delays by two ticks, not one  (MEDIUM)
-
-A `next_step` value should be used one tick after it is produced. The framework applies two delay mechanisms to the
-same edge: the HELICS time offsets (a producer granted *later* in the tick is only seen by the consumer at the next
-tick) **and** the `next_step` staging in `BaseFederate._receive_inputs` / `_apply_deferred_inputs` (always +1 tick).
-On a feedback edge (the producer runs after the consumer in the tick, which is always the case for an edge that breaks
-a cycle) the consumer at tick *k* uses the value of *k−2*. Example: `cs_s0_baseline`, the PID uses `T_indoor(k−2)`.
-Affects every scenario whose loops are broken by hand (`cs_*`, `benchmark_scale_*`, `bui_hp_test_base`,
-`pv_batt_test_base`, `distributed_demo*`). Not affected: the RL agent's own `next_step` observations
-(`RL_Federate` consumes the staged value immediately). A `next_step` on a forward edge (producer earlier in the
-tick) is correct. Measured 2026-11-30 with the `sync_delay_probe` scenario: delay 2 ticks on the feedback edge.
-
-- **Fix:** S0 (measurement scenario, tracked in `KNOWN_FAIL`) and S1 of
-  `docs/changes_reports/synchronization_semantics_plan.md`: one mechanism per edge (order or staging).
-- **Workaround:** none that keeps a one-tick delay on feedback edges; mark a forward edge `next_step` instead if the
-  physics allows it.
 
 ## 17. Synchronization config errors pass silently  (LOW)
 

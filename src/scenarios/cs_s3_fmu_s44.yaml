@@ -23,7 +23,6 @@ synchronization:
     enabled: true
     offset_step: 0.1
     override_existing_offsets: false
-  default_subscription_causality: next_step
 reinforcement_learning_config:
   seed: 44
   environment:

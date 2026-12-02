@@ -1,7 +1,7 @@
 """
 test_scenario_manager_sync.py — R0 characterization of the sync/timing code of ScenarioManager.
 
-Pins the CURRENT behavior, bugs included (F-05, F-26, KNOWN_ISSUES §16/§17), so the R1 modularization
+Pins the CURRENT behavior, bugs included (F-26, KNOWN_ISSUES §17; F-05 and the double delay were fixed in S1), so the R1 modularization
 can be shown not to change it. When S1+ changes behavior on purpose, the affected assertion is updated
 in that commit with the reason. No Redis, no HELICS.
 
@@ -79,12 +79,13 @@ class TestTargets:
         assert n(None) == 'same_step' and n('NEXT_STEP') == 'next_step'
         assert n('bogus') == 'same_step'  # unknown -> scenario default (warning)
 
-    def test_scenario_default_causality_ignored_when_omitted_F05(self):
+    def test_scenario_default_causality_applies_when_omitted_F05(self):  # S1: was the F-05 bug (approved by the author)
         cfg = scenario(chain(), synchronization={'default_subscription_causality': 'next_step'})
-        # FedSubscription.causality defaults to 'same_step' in the schema, so the scenario default never applies.
-        assert cfg.federations['f1'].federate_configs['b'].connections.subscribes[0].causality == 'same_step'
-        _, _, _, edges = planner(cfg)._build_federate_dependency_graph()
-        assert set().union(*edges.values()) == {'same_step'}
+        assert cfg.federations['f1'].federate_configs['b'].connections.subscribes[0].causality is None
+        m = planner(cfg)
+        m._resolve_causalities()
+        _, _, _, edges = m._build_federate_dependency_graph()
+        assert set().union(*edges.values()) == {'next_step'}
 
 
 # ------------------------------------------------------------------ SCC and cycle validation
@@ -135,9 +136,9 @@ class TestAutoOffsets:
                        'd': {'subscribes': [sub('in_1', 'b.0/t_sim'), sub('in_2', 'c.0/t_sim')]}}}
         assert offsets(self.apply(spec)) == {'a': 0.0, 'b': 0.1, 'c': 0.1, 'd': 0.2}
 
-    def test_next_step_edges_do_not_order(self):  # the graph is built on same_step only (KNOWN_ISSUES §16)
+    def test_isolated_next_step_order_consumer_first(self):  # S1 (approved): the arc gets delay 1 from the order
         spec = {'f1': {'a': {}, 'b': {'subscribes': [sub('in_1', 'a.0/t_sim', 'next_step')]}}}
-        assert offsets(self.apply(spec)) == {'a': 0.0, 'b': 0.0}
+        assert offsets(self.apply(spec)) == {'b': 0.0, 'a': 0.1}
 
     def test_in_cycle_order_is_deterministic(self):
         assert offsets(self.apply(cycle('next_step'))) == {'x': 0.0, 'y': 0.1, 'z': 0.2}

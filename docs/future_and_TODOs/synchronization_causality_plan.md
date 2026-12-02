@@ -6,7 +6,7 @@ The bug fix and the generalized sequencing that this file used to describe (scen
 auto-relaxation, per-edge delay, mesh support) are now an approved implementation plan:
 **`docs/changes_reports/synchronization_semantics_plan.md`** (with `scenario_manager_refactor_plan.md` as its
 prerequisite). The old overview of how synchronization works today was dropped here: it described `next_step` as a
-one-tick delay, while the code actually gives two ticks on feedback edges (KNOWN_ISSUES §16). The current behavior
+one-tick delay, while the code actually gives two ticks on feedback edges (fixed in S1 of synchronization_semantics_plan.md). The current behavior
 and its defects are described in the plan's «Contesto» section.
 
 What stays here is everything deliberately **out of scope** for that plan.

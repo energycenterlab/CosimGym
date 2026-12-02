@@ -23,7 +23,7 @@ This is the primary mechanism for correct ordering. It runs **before any federat
 
 **Step 1 — Build the dependency graph**
 
-`_build_federate_dependency_graph()` reads every federate's `subscribes` list and constructs a directed graph where an edge `A → B` means "B subscribes to A's output". Subscriptions marked `causality: "next_step"` are **excluded** — those edges are already broken by design (see below).
+`_build_federate_dependency_graph()` reads every federate's `subscribes` list and constructs a directed graph where an edge `A → B` means "B subscribes to A's output". Before this, every subscription's causality is resolved once (explicit `causality` > `synchronization.default_subscription_causality` > `same_step`) and written back into the config (`causality`, plus `causality_origin: declared|default`). The `same_step` arcs form the ordering constraints; each `next_step` arc then adds one more constraint (see *Handling feedback loops*).
 
 **Step 2 — Detect Strongly Connected Components (Tarjan's algorithm)**
 
@@ -32,6 +32,8 @@ This is the primary mechanism for correct ordering. It runs **before any federat
 **Step 3 — Topological sort**
 
 Once cycles are confirmed absent, Kahn's algorithm assigns a **stage** to each federate (or SCC):
+
+The stage is the longest path in the ordering graph. A `next_step` arc `p → c` whose producer already runs before the consumer (a path `p ⇝ c` exists) is **staged**; otherwise the consumer is ordered *before* the producer.
 
 - Stage 0 — no upstream dependencies (sources: weather readers, CSV loaders)
 - Stage 1 — depends on stage-0 output
@@ -46,7 +48,7 @@ time_offset = stage × offset_step     (default offset_step = 0.1)
 
 Stage 0 → offset `0.0`, stage 1 → offset `0.1`, stage 2 → offset `0.2`, etc.
 
-These values are written into each federate's `timing_configs.time_offset` before the config is serialized to Redis. HELICS then enforces them: a federate with offset `0.1` is only granted time `t=1.1` after the stage-0 federate has already been granted and completed `t=1.0`. This correct sequencing is maintained at **every tick** for the entire simulation, without any manual intervention.
+These values are written into each federate's `timing_configs.time_offset` (with `time_offset_source: auto|manual` and `stage`) before the config is serialized to Redis. HELICS then enforces them: a federate with offset `0.1` is only granted time `t=1.1` after the stage-0 federate has already been granted and completed `t=1.0`. This correct sequencing is maintained at **every tick** for the entire simulation, without any manual intervention.
 
 One safety guard applies: if `offset_step × max_stage ≥ 1.0`, the offsets would span a full time tick (illegal in HELICS). The engine auto-clamps: `offset_step = 0.9 / max_stage`.
 
@@ -153,8 +155,15 @@ subscribes:
 
 | Value | Behaviour |
 |---|---|
-| `same_step` (default) | Value is applied immediately; creates a `same_step` dependency edge used by auto-offset |
-| `next_step` | Value is deferred; edge is excluded from the dependency graph; breaks cycles |
+| `same_step` (default) | Delay 0: the producer is ordered before the consumer (offsets) and the consumer sees the value of the same tick |
+| `next_step` | Delay exactly 1 tick; breaks cycles |
+
+Each `next_step` arc gets **one** delay mechanism, never both (the planner decides it, `subscription.staged`):
+
+- **order** — the consumer runs before the producer in the tick, so HELICS itself delivers the previous tick's value;
+- **staging** — the producer already runs before the consumer (forward arc): the federate holds the value one tick (`BaseFederate._apply_deferred_inputs`).
+
+Equal offsets on a `next_step` arc are left to HELICS (natural delay 1, no staging). A planner WARNING is logged when manual offsets contradict a `same_step` arc, or when a staged producer is faster than its consumer (the consumer then sees its own tick's value). `default_subscription_causality` is honoured since S1.
 
 A scenario with a `same_step` cycle — for example, a controller reading a model output and the model reading the controller action at the same tick — will be caught by `validate_causality_cycles` at launch. The fix is to mark one of the two subscriptions as `causality: "next_step"`, accepting a one-tick lag on that signal.
 

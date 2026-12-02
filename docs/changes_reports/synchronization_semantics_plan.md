@@ -19,7 +19,8 @@
 ## Checklist
 
 - [x] **S0** — Scenario di misura del ritardo per arco (`KNOWN_FAIL`) + misura della semantica HELICS a pari tempo
-- [ ] **S1** — Causalità risolta una volta e persistita; meccanismo per arco (ordine vs staging); fix del doppio ritardo
+- [x] **S1** — Causalità risolta una volta e persistita; meccanismo per arco (ordine vs staging); fix del doppio ritardo
+  - **Esito (2026-12-02)**: implementato in `sync_planner.py` (`_resolve_causalities`, `_order_graph` con regola di raggiungibilità, `_assign_mechanisms`), schema (`causality_origin`, `staged`, `time_offset_source`, `stage`) e `BaseFederate` (staging solo con `sub['staged']`, fallback locale mantenuto). `sync_delay_probe` passa (backward = 1 tick, offset uguali next_step = 1): tolti `KNOWN_FAIL` e KNOWN_ISSUES §16. F-05 risolto qui (anche §8 cancellata); tolta la riga `default_subscription_causality: next_step` da 15 YAML (offset invariati, golden invariato). Due asserzioni R0 aggiornate su approvazione (default F-05; next_step isolato ordina il consumatore prima). Deviazione dal piano: `next_step` a offset uguali non è staged (ritardo naturale HELICS = 1). Violazioni di offset manuali = WARNING (errore in S3). Perf (4 misure alternate HEAD/nuovo, dopo aver risolto gli archi una sola volta): planner una tantum +10–20% a n=3001 (≈650→740 ms) e +25% a n=9001 (≈1.85→2.4 s, 31→38 MB); `_receive_inputs` invariato (≈720 µs/1000 sub, la differenza vista prima era rumore). Test: `tests/test_sync_planner_s1.py` (17).
 - [ ] **S2** — `cycles: auto_break | error` con euristica sorgente/pozzo + log DEBUG + `execution_plan`
 - [ ] **S3** — Offset manuali per esperti: regola «tutti o nessuno», validazione contro le causalità
 - [ ] **S4** — Fix collegati: F-05, F-26, F-66, F-69
@@ -311,7 +312,7 @@ post-check della suite; `sync_delay_probe` è in `KNOWN_FAIL`).
 ### S4 — Fix collegati
 
 - **F-05**: già coperto da S1 (passo 1); qui test che `default_subscription_causality: next_step` cambia una
-  sottoscrizione senza causalità. Aggiornare KNOWN_ISSUES §8 (cancellare la voce).
+  sottoscrizione senza causalità. KNOWN_ISSUES §8 già cancellata in S1.
 - **F-26**: `real_period` non multiplo del minimo → `ValueError` con i federate coinvolti (stesso stile di
   `reset_in_federate_ticks`, `ScenarioManager.py:47`).
 - **F-66**: target non risolto → errore con elenco. Correggere `Adelaide_test.yaml` (target del PID verso

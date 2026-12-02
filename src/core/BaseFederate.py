@@ -456,6 +456,7 @@ class BaseFederate():
             sub['topic'] = mod['id'] + f"/{sub_var.key}"
             sub['subid'] = self.federate.register_global_input(sub['topic'], kind=sub_var.type, units=sub_var.units)
             sub['causality'] = self._normalize_subscription_causality(getattr(sub_var, 'causality', None))
+            sub['staged'] = bool(getattr(sub_var, 'staged', False))  # decided by SyncPlanner, never derived here
             
             assert sub_var.targets, f"Subscription '{sub_var.key}' has no target specified!"
             
@@ -852,7 +853,7 @@ class BaseFederate():
             self._apply_startup_sync_policy(self.startup_sync.invalid_inputs_policy, invalid_message)
 
     def _apply_deferred_inputs(self):
-        """Promote inputs marked as next_step into the active input view."""
+        """Promote inputs the planner marked ``staged`` into the active input view."""
         for entity_id, staged in self._deferred_inputs.items():
             if not staged:
                 continue
@@ -884,7 +885,7 @@ class BaseFederate():
             if should_read:
                 read_value = self._read_subscription_value(sub['subid'])
                 if read_value is not None:
-                    if not force_read_all and causality == "next_step":
+                    if not force_read_all and sub.get('staged'):
                         self._deferred_inputs.setdefault(mod, {})[var_name] = read_value
                         staged_value = read_value
                     else:

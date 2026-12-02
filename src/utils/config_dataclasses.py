@@ -70,6 +70,9 @@ class FedTimingConfig(BaseModel):
     time_offset: Optional[float] = 0.0
     int_max_iterations: Optional[int] = 10000
     time_offset_explicit: bool = False
+    # Written by SyncPlanner (internal, not YAML input): where the offset came from and its position in the order.
+    time_offset_source: Optional[str] = None  # 'auto' | 'manual'
+    stage: Optional[int] = None
     # Realtime pacing tolerance (only meaningful with flags.realtime: true). None = HELICS default.
     rt_lag: Optional[float] = None
     rt_lead: Optional[float] = None
@@ -181,7 +184,10 @@ class FedSubscription(BaseModel):
     type: str
     units: str
     targets: Optional[Union[List[Any], Dict[str, Any]]] = None
-    causality: str = "same_step"
+    causality: Optional[str] = None  # None = scenario default; the planner persists the resolved value
+    # Written by SyncPlanner (internal, not YAML input): how the value was resolved and whether the federate must stage it.
+    causality_origin: Optional[str] = None  # 'declared' | 'default'
+    staged: bool = False  # True: the federate holds the value until the next tick (HELICS order cannot give the delay)
     multi_input_handling: Optional[Union[str, Dict[str, Any]]] = None
 
 

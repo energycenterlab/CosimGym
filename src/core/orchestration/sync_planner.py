@@ -137,38 +137,104 @@ class SyncPlanner:
                 causality = "same_step"
         return causality
 
-    def _build_federate_dependency_graph(self, include_next_step=True):
+    def _federate_nodes(self):
         nodes = {
             (federation_name, federate_name)
             for federation_name, federation_conf in self.config.federations.items()
             for federate_name in federation_conf.federate_configs.keys()
         }
-        adjacency = {node: set() for node in nodes}
-        indegree = {node: 0 for node in nodes}
-        edge_causality = {}
         name_lookup = {}
         for node in nodes:
             name_lookup.setdefault(node[1], []).append(node)
+        return nodes, name_lookup
 
+    def _subscription_arcs(self, nodes, name_lookup):
+        """Yield (sub, producer, consumer, causality) per resolvable target, in YAML order (deterministic)."""
         for federation_name, federation_conf in self.config.federations.items():
             for federate_name, federate_conf in federation_conf.federate_configs.items():
                 consumer = (federation_name, federate_name)
                 for sub in federate_conf.connections.subscribes:
                     causality = self._normalize_subscription_causality(getattr(sub, "causality", None))
-                    if causality == "next_step" and not include_next_step:
-                        continue
                     for target in self._flatten_targets(sub.targets):
-                        producer = self._resolve_target_federate_node(
-                            federation_name, target, nodes, name_lookup
-                        )
-                        if producer is None or producer == consumer:
-                            continue
-                        edge_causality.setdefault((producer, consumer), set()).add(causality)
-                        if consumer not in adjacency[producer]:
-                            adjacency[producer].add(consumer)
-                            indegree[consumer] += 1
+                        producer = self._resolve_target_federate_node(federation_name, target, nodes, name_lookup)
+                        if producer is not None and producer != consumer:
+                            yield sub, producer, consumer, causality
+
+    def _build_federate_dependency_graph(self, include_next_step=True, arcs=None):
+        nodes, name_lookup = self._federate_nodes()
+        adjacency = {node: set() for node in nodes}
+        indegree = {node: 0 for node in nodes}
+        edge_causality = {}
+        for _, producer, consumer, causality in (arcs if arcs is not None else self._subscription_arcs(nodes, name_lookup)):
+            if causality == "next_step" and not include_next_step:
+                continue
+            edge_causality.setdefault((producer, consumer), set()).add(causality)
+            if consumer not in adjacency[producer]:
+                adjacency[producer].add(consumer)
+                indegree[consumer] += 1
 
         return nodes, adjacency, indegree, edge_causality
+
+    def _resolve_causalities(self):
+        """Step 1: every subscription gets its concrete causality once (explicit > scenario default > same_step)."""
+        for _, _, federate_conf in self._iter_federates():
+            for sub in federate_conf.connections.subscribes:
+                sub.causality_origin = 'default' if sub.causality is None else 'declared'
+                sub.causality = self._normalize_subscription_causality(sub.causality)
+
+    @staticmethod
+    def _reaches(adjacency, start, goal):
+        seen, stack = {start}, [start]
+        while stack:
+            node = stack.pop()
+            if node == goal:
+                return True
+            for nxt in adjacency[node]:
+                if nxt not in seen:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        return False
+
+    def _order_graph(self, arcs, adjacency):
+        """Step 4: G' = the same_step arcs plus, per next_step arc p->c, the arc that gives it delay 1.
+
+        If p already runs before c (a path p~>c exists) HELICS would deliver the value of tick k, so that arc is
+        staged by the federate (p->c added: the order stays). Otherwise c runs first (c->p added): HELICS itself
+        delivers the value of tick k-1. Adding c->p cannot close a cycle because no path p~>c exists.
+        """
+        order = {n: set(out) for n, out in adjacency.items()}
+        seen = set()
+        for _, p, c, causality in arcs:
+            if causality != "next_step" or (p, c) in seen:
+                continue
+            seen.add((p, c))
+            if self._reaches(order, p, c):
+                order[p].add(c)
+            else:
+                order[c].add(p)
+        return order
+
+    def _assign_mechanisms(self, arcs):
+        """Step 6: derive staged/not-staged per subscription from the final offsets (auto or manual alike)."""
+        timing = {(fn, n): f.timing_configs for fn, n, f in self._iter_federates()}
+        warned = set()
+        for sub, p, c, causality in arcs:
+            off_p, off_c = timing[p].time_offset or 0.0, timing[c].time_offset or 0.0
+            if causality == "same_step":
+                if off_p >= off_c and (p, c, 's') not in warned:
+                    warned.add((p, c, 's'))
+                    self.logger.warning(
+                        f"same_step subscription {p[1]}->{c[1]} needs {p[1]} to run first but the offsets are "
+                        f"{off_p} >= {off_c}: the value arrives one tick late.")
+                continue
+            if off_p < off_c:  # producer runs first: HELICS gives tick k, the federate must hold it one tick
+                sub.staged = True
+                if timing[p].real_period < timing[c].real_period and (p, c, 'f') not in warned:
+                    warned.add((p, c, 'f'))
+                    self.logger.warning(
+                        f"next_step subscription {p[1]}->{c[1]} is staged but {p[1]} is faster "
+                        f"(real_period {timing[p].real_period}s < {timing[c].real_period}s): "
+                        f"{c[1]} sees the value of its own tick, not the last one before it.")
 
     def _validate_causality_cycles(self):
         sync_cfg = self.config.synchronization if self.config.synchronization else None
@@ -232,13 +298,20 @@ class SyncPlanner:
 
     def _apply_auto_time_offsets(self):
         sync_cfg = self.config.synchronization.auto_offset if self.config.synchronization else None
-        if not sync_cfg or not sync_cfg.enabled:
-            self.logger.info("Auto time-offset sequencing disabled by scenario synchronization policy.")
-            return
-
-        nodes, adjacency, _, _ = self._build_federate_dependency_graph(include_next_step=False)
+        nodes, name_lookup = self._federate_nodes()
         if not nodes:
             return
+        arcs = list(self._subscription_arcs(nodes, name_lookup))  # resolved once, shared by the three passes
+        if not sync_cfg or not sync_cfg.enabled:
+            self.logger.info("Auto time-offset sequencing disabled by scenario synchronization policy.")
+            for _, _, f in self._iter_federates():
+                if f.timing_configs.time_offset_explicit:
+                    f.timing_configs.time_offset_source = 'manual'
+            self._assign_mechanisms(arcs)
+            return
+
+        _, same_adjacency, _, _ = self._build_federate_dependency_graph(include_next_step=False, arcs=arcs)
+        adjacency = self._order_graph(arcs, same_adjacency)
 
         sccs = self._compute_sccs(nodes, adjacency)
         node_to_comp = {}
@@ -319,16 +392,20 @@ class SyncPlanner:
             stage = node_stage.get(node, 0)
             old_offset = federate_conf.timing_configs.time_offset
             has_explicit = federate_conf.timing_configs.time_offset_explicit
+            federate_conf.timing_configs.stage = stage
 
             if has_explicit and not sync_cfg.override_existing_offsets:
+                federate_conf.timing_configs.time_offset_source = 'manual'
                 applied_offsets[node] = old_offset
                 continue
 
             new_offset = round(stage * offset_step, 10)
             federate_conf.timing_configs.time_offset = new_offset
+            federate_conf.timing_configs.time_offset_source = 'auto'
             applied_offsets[node] = new_offset
 
         self.logger.info(f"Auto time-offset sequencing applied: {applied_offsets}")
+        self._assign_mechanisms(arcs)
 
     def _scenario_setup_timing_vars(self):
     
@@ -342,6 +419,7 @@ class SyncPlanner:
 
         # Apply synchronization defaults/policies before final timing assignment.
         self._apply_startup_sync_defaults()
+        self._resolve_causalities()
         self._validate_causality_cycles()
         self._apply_auto_time_offsets()
 

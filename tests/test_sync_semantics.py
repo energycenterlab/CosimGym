@@ -6,8 +6,8 @@ Every probe federate publishes its simulated time `t_sim` and stores what it rec
 
     python tests/test_sync_semantics.py [results_dir]     # print the measured table (default: latest run)
 
-`check_probe_results` is also the post-run check of the regression suite (sync_delay_probe sits in
-KNOWN_FAIL until S1 fixes the double delay on feedback edges, KNOWN_ISSUES §16). Case (e), equal
+`check_probe_results` is also the post-run check of the regression suite (sync_delay_probe passed from S1 on:
+the double delay on feedback edges is fixed). Case (e), equal
 manual offsets, is only reported: its outcome decides the `parallel` scheme of S5.
 
 The pytest part tests the analysis on synthetic storage; it needs neither HELICS nor Redis.
@@ -25,7 +25,7 @@ SKIP_SECONDS = 40  # start-up: first slow periods still carry the init sentinel
 EXPECTED = {
     ('a same_step forward',  'p_b', 'in_1'): {0.0},
     ('b next_step forward',  'p_b', 'in_2'): {1.0},
-    ('c next_step backward', 'p_x', 'in_1'): {1.0},   # 2.0 until S1 (KNOWN_ISSUES §16)
+    ('c next_step backward', 'p_x', 'in_1'): {1.0},   # was 2.0 before S1 (double delay)
     ('c same_step chain',    'p_y', 'in_1'): {0.0},
     ('c same_step chain',    'p_z', 'in_1'): {0.0},
     ('d fast->slow same',    'p_slow2', 'in_1'): {0.0},

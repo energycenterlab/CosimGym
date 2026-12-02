@@ -47,6 +47,7 @@ SCENARIOS = [
     ("BASE + building csv",    "bui_hp_test_base"),
     ("BASE + pv/battery",      "pv_batt_test_base"),
     ("BASE scale",             "benchmark_scale_local"),
+    ("SYNC delay probe",       "sync_delay_probe"),
     ("MULTIFED (hierarchy)",   "simple_test_multifederations"),
     ("DIST remote-ssh",        "distributed_demo"),
     ("PARALLEL model exec",    "benchmark_parallel_par"),
@@ -100,7 +101,6 @@ COMBOS = [
 KNOWN_FAIL = {
     "simple_test_rlagent":                    "RL_Simple_Agent catalog model is a non-functional skeleton (env_step missing)",
     "Adelaide_test":                          "missing MinIO FMU object PCMA_1_0_control_2022.fmu (data/infra)",
-    "sync_delay_probe":                       "next_step delays 2 ticks on feedback edges (KNOWN_ISSUES §16; fixed in S1)",
 }
 
 # Scenarios whose exit code is not enough: a post-run check on results/<tmp_name>/ decides PASS/FAIL.

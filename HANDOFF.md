@@ -5,50 +5,44 @@ Rules that govern this file live in `CLAUDE.md` → **Working Rules**. Read that
 
 ## Goal (session 2026-12-02, `eclab-cloud1`)
 
-Phase **R3** of `docs/changes_reports/scenario_manager_refactor_plan.md` (dead code + optimizations). No S1 (`sync_delay_probe` stays xfail).
+Phase **S1** of `docs/changes_reports/synchronization_semantics_plan.md`: causality resolved once and persisted; one delay mechanism per arc (order vs staging); fix of the double delay (old KNOWN_ISSUES §16).
 
 ## Current progress
 
-Branch `ScenarioManager-refactoring` (R2 = `d7abe45`). R3 **implemented, ticked in the plan with an Esito, NOT committed**.
+Branch `ScenarioManager-refactoring` (HEAD `f1f8e14`). S1 **implemented, NOT committed**. Plan S1 ticked with Esito. **Regression suite: 49 passed / 0 FAILED / 2 xfail** (simple_test_rlagent, Adelaide_test); `sync_delay_probe` now PASS, `eplus_ec_pattern_test` PASS. S1 gate closed.
 
-- pytest `--ignore=tests/regression_suite.py`: 563 passed (baseline 538 + 25 new), 5 skipped. With `GOLDEN_SLOW=1`: 566 passed, 2 skipped; `scenario_manager_golden.json` untouched.
-- **Regression suite** (con pv_batt_DQN/SAC in COMBOS, prima volta): 48 passed / 0 FAILED / 3 xfail (sync_delay_probe, simple_test_rlagent, Adelaide_test). Gate R3 chiuso.
-- Code graph rebuilt after the changes.
+- `sync_delay_probe` passes (backward next_step = 1 tick; equal-offset next_step = 1). `KNOWN_FAIL` entry removed, KNOWN_ISSUES §16 and §8 (F-05) deleted; probe added to `SCENARIOS` in the regression suite (it was only in KNOWN_FAIL before, so it would have left the suite).
+- Golden (`scenario_manager_golden.json`) unchanged (113 passed fast). Full pytest `GOLDEN_SLOW=1`: 583 passed, 2 skipped.
+- Code graph rebuilt.
 
-### Done (details in `docs/changes_reports/scenario_manager_refactor_changes.md`)
-- D-3/D-4: `stop_federation`, `debug_cleanup`, `stop_all_brokers` (manager + BrokerSupervisor), `get_running_processes` removed.
-- D-1: `multi_computer` removed completely (method, `MultiComputerConfig`, config fields, brokers.py branch+TODO, general.md section). Old YAML keys are silently ignored (no validator, by decision).
-- D-2: `run.mode offline|mixed` → `NotImplementedError` (F-09 gone); plan doc `docs/future_and_TODOs/rl_offline_training_plan.md`; pointer comments at each seam; KNOWN_ISSUES §10 and rl.md updated.
-- D-5/D-6 + §18: `start_scenario` returns its verdict, `main()` logs the summary and `sys.exit(1)` on failure; KNOWN_ISSUES §18 deleted. The error message is still printed on stdout too (user chose to keep the R2 F-08 test untouched).
-- O-1/O-2: `catalog_prep.static_model_doc(redis, model, cache)`, per-call cache (planner / `_assert_catalog_ready`). O-4: `pformat` dump only at DEBUG (user: INFO = few lines, DEBUG = full; no file added).
-- O-3 rejected (negligible), O-6 left as is → `docs/future_and_TODOs/process_monitor_scale_followups.md`. drawio `stop_federation()` line removed.
+### Done
+- `config_dataclasses.py`: `FedSubscription` += `causality` (Optional), `causality_origin`, `staged`; `FedTimingConfig` += `time_offset_source`, `stage`.
+- `sync_planner.py`: `_federate_nodes`, `_subscription_arcs`, `_resolve_causalities`, `_reaches`, `_order_graph` (G': same_step arcs + per next_step arc: staging if p⇝c exists, else c→p), `_assign_mechanisms` (sets `staged`, WARNING on same_step violated by offsets / staged producer faster than consumer); `_apply_auto_time_offsets` now uses G' and records `stage`/`time_offset_source`.
+- `BaseFederate.py`: staging only when `sub['staged']`; local causality fallback kept.
+- 15 scenario YAMLs: removed `default_subscription_causality: next_step` (offsets unchanged). `eplus_ec_pattern_test.yaml` keeps it (now active via F-05) — NOT yet checked its planner output.
+- Docs: `synchronization.md`, `synchronization_causality_plan.md` (ref), plan tick + Esito.
 
 ### `tests/` diff
-- NEW `tests/test_scenario_manager_r3.py` (25 tests, written first; all fail on HEAD except guards).
-- **No existing test or assertion changed**, `regression_suite.py` untouched.
+- NEW `tests/test_sync_planner_s1.py` (17 tests, written first; 16 red on HEAD).
+- `tests/test_scenario_manager_sync.py`: 2 R0 assertions changed **with user approval**: `test_scenario_default_causality_ignored_when_omitted_F05` → `..._applies_when_omitted_F05`; `test_next_step_edges_do_not_order` → `test_isolated_next_step_order_consumer_first` ({b:0.0,a:0.1}); docstring line updated.
+- `tests/regression_suite.py`: `KNOWN_FAIL["sync_delay_probe"]` removed; `("SYNC delay probe","sync_delay_probe")` added to `SCENARIOS`.
+- `tests/test_sync_semantics.py`: comments only (the second replacement may not have matched — check).
 
 ### Hunk map for `git add -p`
-- D-3/D-4/D-5/D-6/§18: `ScenarioManager.py`, `brokers.py` (`stop_all_brokers`), KNOWN_ISSUES §18, drawio.
-- D-1: `brokers.py` (hierarchy branch), `config_dataclasses.py`, `ScenarioManager.py`, `general.md`.
-- D-2: `ScenarioManager.py` (`_setup_scenario`), `rl_setup.py`, `sync_planner.py`, `RL_Federate.py`, `config_dataclasses.py` (comment), `rl.md`, KNOWN_ISSUES §10, new plan doc.
-- O-1/O-2/O-4: `catalog_prep.py`, `ScenarioManager.py` (`_sync_planner`, `_federate_engine`).
-- Docs: plan tick, changes report, process_monitor followup.
+- Schema: `config_dataclasses.py`. Planner: `sync_planner.py`. Federate: `BaseFederate.py`.
+- YAML: 15 files (one-line deletions). Tests as above.
+- Docs: `synchronization.md`, `synchronization_causality_plan.md`, plan, KNOWN_ISSUES (§8, §16 deleted), this file.
 
 ## What worked
-- Measuring O-1: unit test 80 federates, 2 models: 160 → ≤3 `get_json`.
-- N30000 setup (FakeRedis, `git archive HEAD` vs working tree): identical (0 get_json, 0.5 s timing, 0.28 s upload, 1373 MB RSS) — that scenario is 7 federates × 30000 instances, so it does not exercise the optimizations. Real-Redis wall time not measured.
+- Corpus scan (112 scenarios): no offset changes once default lines removed; only `bui0_heatingpower_DQN` has a staging arc. RL federation is created before the planner runs (`_modify_config_for_online_training` → `_setup_classic_scenario`), so agent subscriptions are planned too.
+- Probe via `regression_suite.run_scenario('sync_delay_probe')`: (True, 4.4 s).
 
-## What did not work / gotchas
-- `observed_models` exists only on the RL federate config, not `BaseFederateConfig`: O-2 test uses stand-ins.
-- Moving the error to the logger only broke the R2 F-08 test (stdout assertion) → kept `print`; on a constructor error the message shows twice on console.
-- Full pytest takes ~7 min (10 with `GOLDEN_SLOW=1`); run in background.
+## What did not work / decisions
+- Deviation from plan step 6: equal-offset next_step is NOT staged (HELICS natural delay 1).
+- Perf (4 alternating runs, arcs resolved once): planner n=9001 ≈1.85→2.4 s, 31→38 MB (one-off setup, accepted); `_receive_inputs` unchanged ≈720 µs/1000 subs.
 
-## Gaps / notes
-- `verify_distributed_demo.py` calls `run_scenario` without try/except: a failed run now raises `SystemExit(1)`.
-- Remote *brokers* still unimplemented (tracked in `remote_brokers_plan.md`); federates on other hosts work via `deployment` + `host:`.
-- The default log no longer contains the full config dump (INFO); logging placement review is planned by the author.
-- graphify not rebuilt (docs changed).
-
-## Next steps
-1. Author commits R3 per hunk map (nothing committed by Claude).
-2. Next phase: S1 of `synchronization_semantics_plan.md` (then S2…, S10 last).
+## Open / next steps
+1. Author commits S1. Next phase: S2 (`auto_break`).
+2. Grep `rl_integration.md`/`overview.md` for staging wording.
+4. `verify_distributed_demo.py` SystemExit note from R3 remains.
+5. graphify not rebuilt (docs changed). Author commits (nothing committed by Claude).
