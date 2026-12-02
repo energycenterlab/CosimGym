@@ -331,30 +331,24 @@ class BrokerSupervisor:
         # ------------------------------------------------------------------
         self._hierarchy_broker_config = None
         if n_federations > 1:
-            if self.config.multi_computer:
-                # TODO: localhost addresses won't be reachable from remote brokers;
-                # the hierarchy broker needs the host's public IP/hostname instead,
-                # and host:port combinations need their own validation.
-                self.logger.error("Broker hierarchy for multi-computer scenarios is not implemented yet.")
-            else:
-                main_port = _next_free_port(n_federations)
-                self._hierarchy_broker_config = BrokerConfig(
-                    core_type=core_type,
-                    port=main_port,
-                    log_level=self.config.log_level,
-                    host=default_broker_host,
-                    address=f'{default_broker_host}:{main_port}',
-                    sub_brokers=n_federations,
-                )
-                # Bare host:port, NO '{core_type}://' scheme: the single-socket cores
-                # (zmq_ss/tcp_ss) are HELICS coreTypes, not URI schemes, so a
-                # 'zmq_ss://host:port' broker_address is malformed — the sub_broker never
-                # connects to the main broker and never binds its own port, hanging the
-                # whole run. helics_broker accepts a bare 'host:port' for every core_type
-                # (same form the federates already use for their broker_address).
-                main_broker_address = f'{default_broker_host}:{main_port}'
-                for federation_conf in federations.values():
-                    federation_conf.broker_config.broker_address = main_broker_address
+            main_port = _next_free_port(n_federations)
+            self._hierarchy_broker_config = BrokerConfig(
+                core_type=core_type,
+                port=main_port,
+                log_level=self.config.log_level,
+                host=default_broker_host,
+                address=f'{default_broker_host}:{main_port}',
+                sub_brokers=n_federations,
+            )
+            # Bare host:port, NO '{core_type}://' scheme: the single-socket cores
+            # (zmq_ss/tcp_ss) are HELICS coreTypes, not URI schemes, so a
+            # 'zmq_ss://host:port' broker_address is malformed — the sub_broker never
+            # connects to the main broker and never binds its own port, hanging the
+            # whole run. helics_broker accepts a bare 'host:port' for every core_type
+            # (same form the federates already use for their broker_address).
+            main_broker_address = f'{default_broker_host}:{main_port}'
+            for federation_conf in federations.values():
+                federation_conf.broker_config.broker_address = main_broker_address
 
         self.logger.debug(
             "Normalized broker/core configuration: "
@@ -472,23 +466,3 @@ class BrokerSupervisor:
             broker_logger.error(error_msg)
             raise RuntimeError(f"{error_msg}. Please ensure HELICS is installed and in your PATH.")
         return broker_logger
-
-    def stop_all_brokers(self):
-        """
-        Stop all broker processes specifically.
-        Useful for debugging or partial shutdowns.
-        """
-        self.logger.info("Stopping all broker processes...")
-        for i, process in enumerate(self.broker_processes):
-            if process and process.poll() is None:
-                try:
-                    self.logger.info(f"Stopping broker {i} (PID: {process.pid})")
-                    os.killpg(os.getpgid(process.pid), signal.SIGTERM)
-                    try:
-                        process.wait(timeout=3)
-                        self.logger.info(f"Broker {i} stopped gracefully")
-                    except subprocess.TimeoutExpired:
-                        self.logger.warning(f"Force killing broker {i}")
-                        os.killpg(os.getpgid(process.pid), signal.SIGKILL)
-                except (ProcessLookupError, OSError):
-                    self.logger.warning(f"Broker {i} already terminated")

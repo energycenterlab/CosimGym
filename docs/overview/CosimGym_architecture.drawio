@@ -120,7 +120,6 @@ _setup_scenario()
 _create_federate(...)
 _setup_remote_execution()
 _monitor_processes()
-stop_federation()
 get_execution_metrics()" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;portConstraint=eastwest;fontSize=11;html=1;whiteSpace=wrap;" vertex="1" parent="n128">
   <mxGeometry y="110" width="480" height="120" as="geometry" />
 </mxCell>

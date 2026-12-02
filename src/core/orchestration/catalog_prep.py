@@ -6,12 +6,28 @@ Stateless between calls: the manager builds a ``CatalogPrep`` per call from its 
 client (re-created during setup) and reads ``dynamic_catalog_index_key`` back.
 """
 
+import logging
 import os
 import pprint
 
 import pandas as pd
 
 pp = pprint.PrettyPrinter(indent=4)
+
+
+def static_model_doc(redis_client, model_name, cache):
+    """``(category, doc)`` of ``model_name`` in the static catalog; ``(None, {})`` if absent.
+
+    ``cache`` is a dict owned by one setup call: ``catalog:index`` is read once and each model's doc once,
+    so Redis round-trips scale with distinct models, not with federates.
+    """
+    if 'index' not in cache:
+        cache['index'] = redis_client.get_json("catalog:index") or {}
+    docs = cache.setdefault('docs', {})
+    if model_name not in docs:
+        category = next((c for c, names in cache['index'].items() if model_name in names), None)
+        docs[model_name] = (category, (redis_client.get_json(f"catalog:{category}:{model_name}") or {}) if category else {})
+    return docs[model_name]
 
 
 class CatalogPrep:
@@ -25,7 +41,8 @@ class CatalogPrep:
 
     def _upload_config(self, redis_key):
         config_dict = self.config.model_dump()
-        self.logger.info(f"Storing scenario configuration in Redis. config={pp.pformat(config_dict)}")
+        if self.logger.isEnabledFor(logging.DEBUG):  # pformat of a 30k-federate config is expensive: only when emitted
+            self.logger.debug(f"Storing scenario configuration in Redis. config={pp.pformat(config_dict)}")
         if self.redis_client:
                 # No TTL: ScenarioManager._emergency_cleanup deletes it (a TTL could expire mid-run)
                 success = self.redis_client.set_json(redis_key, config_dict)
@@ -161,6 +178,7 @@ class CatalogPrep:
 
         index = self.redis_client.get_json(self.dynamic_catalog_index_key) if self.dynamic_catalog_index_key else {"overrides": []}
         override_keys = {item.get("key") for item in (index or {}).get("overrides", [])}
+        cache = {}  # per call: catalog docs and override payloads are read once, not once per attribute
 
         for federation_name, federation_conf in self.config.federations.items():
             for federate_name, federate_conf in federation_conf.federate_configs.items():
@@ -168,11 +186,12 @@ class CatalogPrep:
                     continue
 
                 for attr_key, model_name in (federate_conf.observed_models or {}).items():
-                    self._assert_attr_spec_available(attr_key, model_name, "outputs", override_keys)
+                    self._assert_attr_spec_available(attr_key, model_name, "outputs", override_keys, cache)
                 for attr_key, model_name in (federate_conf.controlled_models or {}).items():
-                    self._assert_attr_spec_available(attr_key, model_name, "inputs", override_keys)
+                    self._assert_attr_spec_available(attr_key, model_name, "inputs", override_keys, cache)
 
-    def _assert_attr_spec_available(self, attr_key, model_name, io_section, override_keys):
+    def _assert_attr_spec_available(self, attr_key, model_name, io_section, override_keys, cache=None):
+        cache = {} if cache is None else cache
         parts = attr_key.split(".")
         if len(parts) < 4:
             raise ValueError(f"Invalid attribute key format '{attr_key}'. Expected 'federation.federate.instance.attr'")
@@ -181,18 +200,19 @@ class CatalogPrep:
 
         override_key = self._catalog_override_key(federation_name, federate_name, int(instance_raw))
         if override_key in override_keys:
-            override_payload = self.redis_client.get_json(override_key) or {}
+            payloads = cache.setdefault('overrides', {})
+            if override_key not in payloads:
+                payloads[override_key] = self.redis_client.get_json(override_key) or {}
+            override_payload = payloads[override_key]
             if var_name in (override_payload.get(io_section, {}) or {}):
                 return
 
         # fallback check on static catalog metadata uploaded by catalog_loader
-        catalog_index = self.redis_client.get_json("catalog:index") or {}
-        category_key = next((cat for cat, names in catalog_index.items() if model_name in names), None)
+        category_key, model_doc = static_model_doc(self.redis_client, model_name, cache)
         if category_key is None:
             raise RuntimeError(
                 f"Catalog readiness failed: model '{model_name}' not found in static catalog and no dynamic override for '{attr_key}'"
             )
-        model_doc = self.redis_client.get_json(f"catalog:{category_key}:{model_name}") or {}
         if var_name not in (model_doc.get(io_section, {}) or {}):
             raise RuntimeError(
                 f"Catalog readiness failed: missing '{io_section}.{var_name}' for model '{model_name}' required by '{attr_key}'"

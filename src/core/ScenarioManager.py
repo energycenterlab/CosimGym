@@ -33,7 +33,7 @@ from utils.ports import redis_port as default_redis_port
 from core.orchestration.run_metrics import RunMetrics
 from core.orchestration.brokers import BrokerSupervisor
 from core.orchestration.federate_launching import FederateLauncher, has_remote_federates  # noqa: F401
-from core.orchestration.catalog_prep import CatalogPrep
+from core.orchestration.catalog_prep import CatalogPrep, static_model_doc
 from core.orchestration.sync_planner import SyncPlanner, reset_in_federate_ticks  # noqa: F401  (re-export)
 
 pp = pprint.PrettyPrinter(indent=4)
@@ -141,9 +141,6 @@ class ScenarioManager:
     def get_execution_metrics(self):
         """Return copy of current metrics dict."""
         return self.run_metrics.get_execution_metrics()
-
-    def stop_all_brokers(self):
-        self.brokers.stop_all_brokers()
 
     def _cleanup_remote_execution(self):
         self.launcher._cleanup_remote_execution()
@@ -345,7 +342,7 @@ class ScenarioManager:
             self._setup_scenario()
 
             # Monitor federation
-            self._monitor_processes() # TODO: better understand the monitoring part
+            self._monitor_processes()
 
             # Distributed SSH: pull each remote federate's results + logs back to the
             # manager before the run is declared complete. No-op for local scenarios.
@@ -387,6 +384,7 @@ class ScenarioManager:
             # Always cleanup (but only once due to lock mechanism)
             self.logger.info("Scenario execution finished. Performing cleanup...")
             self._emergency_cleanup(success=success)
+        return success
 
     def _setup_scenario(self):
         """
@@ -395,56 +393,32 @@ class ScenarioManager:
         self.metrics['setup_start'] = datetime.now()
         self.logger.info("Setting up scenario...")
 
-        # check RL task presence
         if self.config.reinforcement_learning_config:
             self.logger.info("Reinforcement Learning task detected in scenario configuration")
-            #  this opens to 4 training possibilities :
-            # 2. Training Online 
-            # 3. Training Offline 
-            # 4. Training Offline + Training Online 
-            # All of these possibilities could be folowed by a testing part
-
             _run = self.config.reinforcement_learning_config.run
             if _run.train is not None:
                 if _run.mode == "online":
                     self.logger.info("Setting up Online TRAINING!")
-                    # modify config file adding rl agent as a federate in a new federation
+                    # adds the RL agent as a federate in a new federation
                     self._modify_config_for_online_training()
-
-                # TODO: offline training logic
                 elif _run.mode == "offline":
-                    self.logger.info("Starting Offline TRAINING!")
-                    # do offline learning
+                    # reserved: docs/future_and_TODOs/rl_offline_training_plan.md
                     self._offline_learning()
-
-                # TODO mixed training logic
                 elif _run.mode == "mixed":
-                    self.logger.info("Starting Mixed training loop (Offline + Online)...")
-                    # do offline learning
-                    self._offline_learning
-                    # prepare config for online training
+                    # reserved: offline phase first, then the online setup below
+                    self._offline_learning()
                     self._modify_config_for_online_training()
-
                 else:
                     self.logger.warning(f"Unknown run mode specified: {_run.mode}. Proceeding without training.")
 
-            # ******************+TESTING PART****************** TODO
             if _run.test is not None:
                 self.logger.info("Setting up TESTING !")
-                self._modify_config_for_testing() # TODO: this method should modify the config in a way that the trained agent is loaded and ready to be tested in the co-simulation execution, we can have different testing modalities here as well (e.g. deterministic, stochastic, with or without rendering, etc.)
-                
-            
+                self._modify_config_for_testing()  # loads the trained agent into the co-simulation
 
-            # run normal scenario setup with new config file
-            self._setup_classic_scenario() # this will start the co-simulation with the new config that includes the RL agent as a federate, the RL agent will then start its online training loop and interact with the environment during the co-simulation execution
-
-        # THIS is the setup section for normal co-simulation (plain no RL or other sovrastructures) 
+            self._setup_classic_scenario()
         else:
             self.logger.info("No Reinforcement Learning task detected in scenario configuration, proceeding with standard setup")
             self._setup_classic_scenario()
-
-        
-
 
         # metrics and logging
         self.metrics['setup_end'] = datetime.now()
@@ -485,7 +459,6 @@ class ScenarioManager:
         # Remembered so cleanup can drop this directory again if the run never wrote any
         # results into it (see _prune_empty_results_folder).
         self._results_dir = scenario_results_dir
-        # scenario_metadata = {} to be filled
         # TODO enrich medatada
         scenario_metadata = {
             "scenario_name": self.scenario_name,
@@ -524,14 +497,10 @@ class ScenarioManager:
         self._scenario_setup_timing_vars()
         # Initialize all federation and start the processes Spawn
         # This also automatically starts the co-simulation
-        # 2 options - local or multi computer
         self._setup_results_folder()
         # Distributed SSH spawning: verify + deploy to remote machines before any
         # broker/federate process starts locally. No-op for fully local scenarios.
         self.launcher._setup_remote_execution()
-        # if self.config.multi_computer and self.config.multi_computer_config:
-        #     self._setup_multi_computer_scenario() # TODO:  OLD replaced in remote execution multi computer must be implemented
-        #else:
         # Resolve broker/core/protocol settings for every federation and propagate
         # them to each federate's core, so the YAML can be minimal (defaults filled
         # in) or fully explicit (validated for consistency) without ever producing
@@ -563,15 +532,10 @@ class ScenarioManager:
         if self._perf_enabled:
             self._perf['federate_spawn_s'] += time.time() - _t0
 
-    def _setup_multi_computer_scenario(self):
-        """
-        Set up scenario for multi-computer execution.
-        TODO: this is a placeholder for the multi-computer setup logic, which may involve SSH connections, remote command execution, and distributed configuration management.
-        """
-        self.logger.info("Setting up multi-computer scenario...")
-   
     def _sync_planner(self):
-        return SyncPlanner(self.config, self.logger, self.start_time, self.end_time, engine_of=self._federate_engine)
+        cache = {}  # lives as long as this planner: the catalog is read once per distinct model, not per federate
+        return SyncPlanner(self.config, self.logger, self.start_time, self.end_time,
+                           engine_of=lambda federate: self._federate_engine(federate, cache))
 
     def _scenario_setup_timing_vars(self):
         planner = self._sync_planner()
@@ -581,29 +545,16 @@ class ScenarioManager:
             self.duration_time = planner.duration_time
             self.min_real_period = planner.min_real_period
 
-    def _federate_engine(self, federate):
+    def _federate_engine(self, federate, cache=None):
         """``user_defined.fmu_engine`` of the federate's model (scenario over catalog), '' if none."""
         mc = getattr(federate, 'model_configs', None)
         if mc is None or getattr(mc, 'instantiation', None) is None:
             return ''
-        name = mc.instantiation.model_name
         if self.redis_client is None:  # timing setup runs before the main Redis connection
             self._setup_redis_client()
-        catalog_index = self.redis_client.get_json("catalog:index") or {}
-        category = next((c for c, names in catalog_index.items() if name in names), None)
-        doc = self.redis_client.get_json(f"catalog:{category}:{name}") or {} if category else {}
+        _, doc = static_model_doc(self.redis_client, mc.instantiation.model_name, {} if cache is None else cache)
         engine = (mc.user_defined or {}).get('fmu_engine', (doc.get('user_defined') or {}).get('fmu_engine'))
         return str(engine or '').lower()
-
-    def stop_federation(self):
-        """
-        Manually stop the federation.
-        
-        This method can be called to explicitly stop the federation
-        and cleanup all resources.
-        """
-        print("Stopping federation...")
-        self._emergency_cleanup()
 
     def __enter__(self):
         """Context manager entry."""
@@ -614,73 +565,34 @@ class ScenarioManager:
         self._emergency_cleanup()
         return False  # Don't suppress exceptions
 
-    def debug_cleanup(self):
-        """
-        Explicit cleanup method for debugging sessions.
-        Call this manually if needed during debugging.
-        """
-        print("Debug cleanup requested...")
-        self._emergency_cleanup()
-        
-    def get_running_processes(self):
-        """
-        Get status of all managed processes for debugging.
-        """
-        status = {
-            'brokers': [],
-            'federates': []
-        }
-        
-        # Check all broker processes
-        for i, process in enumerate(self.broker_processes):
-            status['brokers'].append({
-                'index': i,
-                'pid': process.pid if process.pid else None,
-                'running': process.poll() is None
-            })
-        
-        # Check all federate processes
-        for i, process in enumerate(self.federate_processes):
-            status['federates'].append({
-                'index': i,
-                'pid': process.pid if process.pid else None,
-                'running': process.poll() is None
-            })
-        
-        return status
 
-
-
-
-
+logger = logging.getLogger("federation_manager")  # same logger the manager configures; used before/after it exists
 
 
 def main(scenario_name):
-    """Entry point: run the named scenario (from src/scenarios/) end-to-end via ScenarioManager."""
+    """Entry point: run the named scenario (from src/scenarios/) end-to-end via ScenarioManager.
+
+    Exits 1 when the run fails (setup/broker/federate error) or the manager cannot be built.
+    """
+    ok = False
     try:
-        print("Scenario Manager - starting SETUP phase")
         with ScenarioManager(scenario_name) as manager:
-           
-            manager.start_scenario()
+            ok = manager.start_scenario()
+            log = manager.logger
 
-            # Debug: Check what's running
-            status = manager.get_running_processes()
-            print(f"\nCompleted! Final status: {len(status['brokers'])} brokers, {len(status['federates'])} processes") #this is the count of processes not federates it coincide only on local machine
-
-            # Show final metrics
             metrics = manager.get_execution_metrics()
             if metrics.get('total_duration'):
-                print(f"Federation completed in {metrics['total_duration']:.3f} seconds")
+                log.info(f"Federation completed in {metrics['total_duration']:.3f} seconds")
 
-            # Show phase durations if available
             phase_durations = metrics.get('phase_durations', {})
             if phase_durations:
-                print("\nPhase breakdown:")
+                log.info("Phase breakdown:")
                 for phase, duration in phase_durations.items():
                     if duration:
-                        print(f"   {phase}: {duration:.3f}s")
-
+                        log.info(f"   {phase}: {duration:.3f}s")
     except Exception as e:
-        print(f"Error: {e}")
+        logger.error(f"Error: {e}")
+        print(f"Error: {e}")  # stdout too: the manager may not exist yet, so its logger has no handlers (tests/test_scenario_manager_r2.py)
+        ok = False
+    if not ok:
         sys.exit(1)
-    # All processes (including multiple brokers) are cleaned up automatically

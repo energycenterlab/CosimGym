@@ -124,12 +124,13 @@ class RLScenarioBuilder:
         return reset_defaults
 
     def _offline_learning(self):
-        # TODO: to be implemented
-        # instantiate the agent
-        # run the offline loop from agent passing the datasource
-        # include possibility to run federation as datasource..
-        pass
-    
+        # Reserved seam for run.mode offline/mixed. Design notes and every insertion point:
+        # docs/future_and_TODOs/rl_offline_training_plan.md
+        raise NotImplementedError(
+            "RL run.mode 'offline' / 'mixed' is not implemented yet "
+            "(see docs/future_and_TODOs/rl_offline_training_plan.md); use run.mode: online."
+        )
+
     def _create_RL_federation(self):
         rl_task = self.config.reinforcement_learning_config
         self.logger.info("Creating federation for RL + federate configuration for RL agent...")
@@ -208,6 +209,7 @@ class RLScenarioBuilder:
         rl_period = self._get_rl_period(controlled_models)
         additional_period = rl_task.run.test.total_steps * rl_period
 
+        # offline-only training counts as no online training (docs/future_and_TODOs/rl_offline_training_plan.md)
         has_online_training = (
             self.config.reinforcement_learning_config.run.train is not None
             and self.config.reinforcement_learning_config.run.mode != "offline"

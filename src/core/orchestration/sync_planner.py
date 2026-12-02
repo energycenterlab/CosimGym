@@ -369,6 +369,7 @@ class SyncPlanner:
         online training resets anything, so other scenarios are left alone.
         """
         rl_task = self.config.reinforcement_learning_config
+        # offline: no online loop, nothing to align (docs/future_and_TODOs/rl_offline_training_plan.md)
         if not rl_task or rl_task.run.train is None or rl_task.run.mode == 'offline':
             return
         train, reset = rl_task.run.train, rl_task.environment.reset

@@ -333,6 +333,6 @@ components in `RL_agents/components/` (`ReplayBuffer`, `CheckpointManager`, `loa
 | `run.eval` not wired | `EvalConfig` parses but no runtime reads it; agents go train → test. |
 | `experiment.logging` not wired | Agents log via Python `logging` only. |
 | `history` (frame-stacking) | Parsed, not yet implemented. |
-| `run.mode: offline / mixed` | Schema + seam ready; `_offline_learning()` not implemented. |
+| `run.mode: offline / mixed` | Schema + seam ready; setup stops with `NotImplementedError`. Plan: `docs/future_and_TODOs/rl_offline_training_plan.md`. |
 
 These limitations are also listed in [Known Issues](../../KNOWN_ISSUES.md).

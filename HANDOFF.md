@@ -3,46 +3,52 @@
 State of the last session, for the next one. Rewritten every session — do not append.
 Rules that govern this file live in `CLAUDE.md` → **Working Rules**. Read that first.
 
-## Goal (session 2026-12-01/02, `eclab-cloud1`)
+## Goal (session 2026-12-02, `eclab-cloud1`)
 
-Phase **R2** of `docs/changes_reports/scenario_manager_refactor_plan.md`: fixes F-06, F-07, F-08, F-20..F-25. No S1, no R3.
+Phase **R3** of `docs/changes_reports/scenario_manager_refactor_plan.md` (dead code + optimizations). No S1 (`sync_delay_probe` stays xfail).
 
 ## Current progress
 
-Branch `ScenarioManager-refactoring`. R2 **implemented and verified, ticked in the plan (Esito in Italian), NOT committed**.
+Branch `ScenarioManager-refactoring` (R2 = `d7abe45`). R3 **implemented, ticked in the plan with an Esito, NOT committed**.
 
-- pytest (`--ignore=tests/regression_suite.py`): 538 passed, 5 skipped (baseline 523 + 15 new).
-- Regression suite: 46 passed / 0 FAILED / 3 xfail, run BEFORE moving pv_batt_DQN/SAC into COMBOS; those two re-run alone: PASS. Full suite NOT re-run with them in COMBOS (expect 48 / 0 / 3 xfail: sync_delay_probe, simple_test_rlagent, Adelaide_test).
-- Golden `GOLDEN_SLOW=1` after the F-06 block change: 116 passed, `scenario_manager_golden.json` untouched.
+- pytest `--ignore=tests/regression_suite.py`: 563 passed (baseline 538 + 25 new), 5 skipped. With `GOLDEN_SLOW=1`: 566 passed, 2 skipped; `scenario_manager_golden.json` untouched.
+- **Regression suite**: launched in the background at the end of the session (log: scratchpad `regression.txt`); result NOT known when this was written. Expected 48 passed / 0 FAILED / 3 xfail (never run with pv_batt_DQN/SAC in COMBOS). **Check it before committing; the plan's R3 gate depends on it.** If lost, rerun `python tests/regression_suite.py` (env PATH as in CLAUDE.md).
+- Code graph rebuilt after the changes.
 
-### Hunk map for `git add -p` (one commit per fix)
-- F-24, F-20, F-07, F-08, F-25 all touch `src/core/ScenarioManager.py` (metadata `with open`; `cleanup_duration` + guarded delete + key deletion; `sys.exit(128+signum)`; `main()` exit 1; `_override_keys`).
-- F-23, F-06: `src/core/orchestration/brokers.py` (argv without `''`, `broker_logger` before try; zmq port blocks).
-- F-21, F-22, F-25: `federate_launching.py` (stdio closed, `sys.executable`, spawn key no TTL). F-25: `catalog_prep.py` (no TTL, `override_keys`).
-- Docs: `developer_guide.md` §9 (Redis key lifecycle, new), `KNOWN_ISSUES.md` (§2 deleted; §18, §19 added), `federation.md` (zmq port block), plan.
+### Done (details in `docs/changes_reports/scenario_manager_refactor_changes.md`)
+- D-3/D-4: `stop_federation`, `debug_cleanup`, `stop_all_brokers` (manager + BrokerSupervisor), `get_running_processes` removed.
+- D-1: `multi_computer` removed completely (method, `MultiComputerConfig`, config fields, brokers.py branch+TODO, general.md section). Old YAML keys are silently ignored (no validator, by decision).
+- D-2: `run.mode offline|mixed` → `NotImplementedError` (F-09 gone); plan doc `docs/future_and_TODOs/rl_offline_training_plan.md`; pointer comments at each seam; KNOWN_ISSUES §10 and rl.md updated.
+- D-5/D-6 + §18: `start_scenario` returns its verdict, `main()` logs the summary and `sys.exit(1)` on failure; KNOWN_ISSUES §18 deleted. The error message is still printed on stdout too (user chose to keep the R2 F-08 test untouched).
+- O-1/O-2: `catalog_prep.static_model_doc(redis, model, cache)`, per-call cache (planner / `_assert_catalog_ready`). O-4: `pformat` dump only at DEBUG (user: INFO = few lines, DEBUG = full; no file added).
+- O-3 rejected (negligible), O-6 left as is → `docs/future_and_TODOs/process_monitor_scale_followups.md`. drawio `stop_federation()` line removed.
 
 ### `tests/` diff
-- NEW `tests/test_scenario_manager_r2.py` (15 tests, all fail on HEAD).
-- `tests/regression_suite.py`: `KNOWN_FAIL` lost pv_batt_DQN/SAC; both added to `COMBOS` ("2 zmq brokers + RL DQN/SAC").
-- **Three existing assertions changed (user-approved)** in `tests/test_scenario_manager_r1b_freeze.py`: F-22 `cmd[0] == sys.executable`; F-23 no-address argv has no `''` (test renamed); F-23 external-host test now `cmd[-2:] == ['--name=f1.broker','--local_interface=0.0.0.0']` (renamed).
+- NEW `tests/test_scenario_manager_r3.py` (25 tests, written first; all fail on HEAD except guards).
+- **No existing test or assertion changed**, `regression_suite.py` untouched.
 
-- **F-06 deviation**: plan's "keep sockets open until spawn" not done; blocks not probed against foreign processes (KNOWN_ISSUES §20).
-- Walkthrough says cores at `broker_port+10+n`, measured `+5`: added a note, not verified further.
+### Hunk map for `git add -p`
+- D-3/D-4/D-5/D-6/§18: `ScenarioManager.py`, `brokers.py` (`stop_all_brokers`), KNOWN_ISSUES §18, drawio.
+- D-1: `brokers.py` (hierarchy branch), `config_dataclasses.py`, `ScenarioManager.py`, `general.md`.
+- D-2: `ScenarioManager.py` (`_setup_scenario`), `rl_setup.py`, `sync_planner.py`, `RL_Federate.py`, `config_dataclasses.py` (comment), `rl.md`, KNOWN_ISSUES §10, new plan doc.
+- O-1/O-2/O-4: `catalog_prep.py`, `ScenarioManager.py` (`_sync_planner`, `_federate_engine`).
+- Docs: plan tick, changes report, process_monitor followup.
 
 ## What worked
-- Measuring with `ss` + a spaced-port experiment showed a zmq broker owns `[P, P+4+n]`; `port+1` alone was insufficient (pv_batt still failed).
+- Measuring O-1: unit test 80 federates, 2 models: 160 → ≤3 `get_json`.
+- N30000 setup (FakeRedis, `git archive HEAD` vs working tree): identical (0 get_json, 0.5 s timing, 0.28 s upload, 1373 MB RSS) — that scenario is 7 federates × 30000 instances, so it does not exercise the optimizations. Real-Redis wall time not measured.
 
-## What did not work
-- Pair-only `port+1` reservation (the first F-06 attempt): preflight passed but `pv_batt_*` still failed with a zmq pull-socket bind error; core ports sit above the pair.
-- Running from `src/` breaks federates (relative `mappings.yaml`); run from repo root with `PYTHONPATH=src`.
+## What did not work / gotchas
+- `observed_models` exists only on the RL federate config, not `BaseFederateConfig`: O-2 test uses stand-ins.
+- Moving the error to the logger only broke the R2 F-08 test (stdout assertion) → kept `print`; on a constructor error the message shows twice on console.
+- Full pytest takes ~7 min (10 with `GOLDEN_SLOW=1`); run in background.
 
 ## Gaps / notes
-- **F-08 gap**: `start_scenario` swallows all exceptions, so failed runs still exit 0 (KNOWN_ISSUES §18); not fixed (out of scope).
-- `verify_distributed_demo.py` calls `run_scenario` without try/except: a `SystemExit(1)` now propagates.
-- Pre-F-25 leftover Redis keys had a 1 h TTL and have expired (scan returned 0). The purge command in developer_guide §9 was not dry-run.
-- graphify not rebuilt (docs changed: developer_guide, KNOWN_ISSUES, federation.md).
+- `verify_distributed_demo.py` calls `run_scenario` without try/except: a failed run now raises `SystemExit(1)`.
+- Remote *brokers* still unimplemented (tracked in `remote_brokers_plan.md`); federates on other hosts work via `deployment` + `host:`.
+- The default log no longer contains the full config dump (INFO); logging placement review is planned by the author.
+- graphify not rebuilt (docs changed).
 
 ## Next steps
-1. Author reviews and commits per fix (nothing committed by Claude).
-2. Optionally re-run the full suite (expect 48 / 0 / 3 xfail).
-3. Then R3 / S1 per the plan.
+1. Read the regression result; if green, author commits per hunk map (nothing committed by Claude).
+2. Then S1 per the plan / S10.

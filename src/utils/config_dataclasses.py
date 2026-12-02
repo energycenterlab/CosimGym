@@ -434,7 +434,7 @@ class RunConfig(BaseModel):
 
     model_config = ConfigDict(extra='forbid')
 
-    mode: Literal["online", "offline", "mixed"] = "online"
+    mode: Literal["online", "offline", "mixed"] = "online"  # offline/mixed: reserved, see docs/future_and_TODOs/rl_offline_training_plan.md
     train: Optional[PhaseConfig] = None
     eval: Optional[EvalConfig] = None
     test: Optional[PhaseConfig] = None
@@ -729,16 +729,6 @@ class DeploymentConfig(BaseModel):
 # TOP-LEVEL SCENARIO CONFIG
 # ==============================================================================
 
-class MultiComputerConfig(BaseModel):
-    """SSH connection details for the (currently unimplemented) multi-computer scenario mode."""
-
-    model_config = ConfigDict(extra='ignore')
-
-    ssh_user: str
-    ssh_key_path: str
-    hostnames: List[str]
-
-
 class ScenarioConfig(BaseModel):
     """Root scenario config parsed from a YAML file: federations, timing window, and global policy blocks."""
 
@@ -752,8 +742,6 @@ class ScenarioConfig(BaseModel):
     reinforcement_learning_config: Optional[ReinforcementLearningConfig] = None
     synchronization: SynchronizationConfig = Field(default_factory=SynchronizationConfig)
     log_level: LogLevel = LogLevel.INFO
-    multi_computer: bool = False
-    multi_computer_config: Optional[MultiComputerConfig] = None
     deployment: Optional[DeploymentConfig] = None
 
     @model_validator(mode='after')

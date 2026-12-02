@@ -117,8 +117,8 @@ Detail in `docs/future_and_TODOs/scenario_yaml_TODO.md`.
 ## 10. RL configuration keys parsed but not implemented  (LOW)
 
 `role: extra` observations still reach SB3/RLlib (`KeyError`; use `role: state`), `run.eval`,
-`experiment.logging`, `history` (frame stacking) and `run.mode: offline|mixed` parse but do
-nothing. Table in `docs/user_guide/scenario_configuration/rl.md` → Known Limitations.
+`experiment.logging` and `history` (frame stacking) parse but do nothing; `run.mode: offline|mixed`
+parse but setup stops with `NotImplementedError` (`docs/future_and_TODOs/rl_offline_training_plan.md`). Table in `docs/user_guide/scenario_configuration/rl.md` → Known Limitations.
 
 ## 11. Teardown stall at large scale / heavy `_ss` exchange  (HIGH for scaling runs)
 
@@ -203,17 +203,6 @@ tick) is correct. Measured 2026-11-30 with the `sync_delay_probe` scenario: dela
   `uninterruptible: false` (default) an early grant would desynchronize `ts`/`date_time` from HELICS (hypothesis, not
   reproduced).
 - **Fix:** S4 of `docs/changes_reports/synchronization_semantics_plan.md` (errors instead of silent fallbacks).
-
-## 18. A failed run still exits with code 0  (LOW)
-
-`ScenarioManager.start_scenario()` catches every `Exception` of the run (federate failures, broker
-errors) and returns normally after cleanup; `main()` only exits non-zero for exceptions raised
-*outside* it (bad config, `__init__`). Anything that looks at the exit code (e.g. `run_bench.py` records it) sees
-success for a run that printed "did NOT complete successfully".
-The regression suite is unaffected (it reads the output text).
-
-- **Fix:** make `start_scenario` return its success flag (or re-raise) and let `main()` exit 1.
-- **Workaround:** read the printed "completed successfully" marker.
 
 ## 19. Redis keys of a run killed with SIGKILL are never deleted  (LOW)
 

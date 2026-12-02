@@ -166,24 +166,6 @@ reinforcement_learning_config:
 
 ---
 
-### `multi_computer` / `multi_computer_config`
-- **Required:** no
-- **Default:** `multi_computer: false`
-
-Legacy key, not implemented — leave it `false` (with more than one federation it disables the hierarchy broker and only logs an error). For running federates on other machines use the top-level `deployment` block plus a per-federate `host` — see [Distributed Deployment](../distributed_deployment.md).
-
-```yaml
-multi_computer: true
-multi_computer_config:
-  ssh_user: "ubuntu"
-  ssh_key_path: "/home/user/.ssh/id_rsa"
-  hostnames:
-    - "192.168.1.10"
-    - "192.168.1.11"
-```
-
----
-
 ## Ignored fields
 
 The following fields are accepted but silently ignored (useful for documentation inside the YAML):

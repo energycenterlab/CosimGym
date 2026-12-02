@@ -571,6 +571,7 @@ class RL_Federate(BaseFederate):
         self._enforce_startup_input_sync()
         try:
             # online training loop
+            # offline never reaches a federate yet (docs/future_and_TODOs/rl_offline_training_plan.md)
             if self.rl_task.run.train is not None and self.rl_task.run.mode != 'offline':
                 self.logger.info("===================================================================================================================")
                 self.logger.info(f"Starting online training for RL_Federate {self.name}")
