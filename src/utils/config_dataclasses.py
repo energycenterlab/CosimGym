@@ -119,7 +119,10 @@ class SynchronizationConfig(BaseModel):
     auto_offset: AutoOffsetConfig = Field(default_factory=AutoOffsetConfig)
     default_startup_sync: StartupSyncConfig = Field(default_factory=StartupSyncConfig)
     default_subscription_causality: str = "same_step"
+    # Legacy (removed in S8): ignored since S2, `cycles` is the only switch.
     validate_causality_cycles: bool = True
+    # same_step cycles: `auto_break` turns the arcs that close them into next_step (WARNING each); `error` raises.
+    cycles: Literal['auto_break', 'error'] = 'auto_break'
 
 
 # ==============================================================================

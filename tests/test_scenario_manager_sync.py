@@ -103,20 +103,10 @@ class TestCycles:
         comps = m._compute_sccs(nodes, adj)
         assert [sorted(c) for c in comps if len(c) > 1] == [[('f1', 'x'), ('f1', 'y'), ('f1', 'z')]]
 
-    def test_same_step_cycle_raises(self):
-        with pytest.raises(RuntimeError, match='same_step dependency cycles'):
-            planner(scenario(cycle()))._validate_causality_cycles()
-
     def test_next_step_edge_breaks_cycle(self):
         planner(scenario(cycle('next_step')))._validate_causality_cycles()
 
-    def test_validation_can_be_disabled(self):
-        cfg = scenario(cycle(), synchronization={'validate_causality_cycles': False})
-        planner(cfg)._validate_causality_cycles()
-
-    def test_cycle_raises_from_timing_setup(self):
-        with pytest.raises(RuntimeError):
-            planner(scenario(cycle()))._scenario_setup_timing_vars()
+    # S2: raising / skipping moved to `synchronization.cycles` (tests/test_sync_planner_s2.py).
 
 
 # ------------------------------------------------------------------ auto offsets

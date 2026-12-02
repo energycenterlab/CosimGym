@@ -34,7 +34,7 @@ from core.orchestration.run_metrics import RunMetrics
 from core.orchestration.brokers import BrokerSupervisor
 from core.orchestration.federate_launching import FederateLauncher, has_remote_federates  # noqa: F401
 from core.orchestration.catalog_prep import CatalogPrep, static_model_doc
-from core.orchestration.sync_planner import SyncPlanner, reset_in_federate_ticks  # noqa: F401  (re-export)
+from core.orchestration.sync_planner import SyncPlanner, reset_in_federate_ticks, write_execution_plan  # noqa: F401  (re-export)
 
 pp = pprint.PrettyPrinter(indent=4)
 
@@ -544,6 +544,12 @@ class ScenarioManager:
         finally:  # the planner sets these before it can raise (cycle check)
             self.duration_time = planner.duration_time
             self.min_real_period = planner.min_real_period
+        logger_system = getattr(self, 'logger_system', None)
+        if planner.execution_plan is not None and logger_system is not None:
+            try:
+                write_execution_plan(planner.execution_plan, logger_system.scenario_log_dir)
+            except OSError as e:  # the plan is a diagnostic: never fail the run over it
+                self.logger.warning(f"Could not write execution_plan: {e}")
 
     def _federate_engine(self, federate, cache=None):
         """``user_defined.fmu_engine`` of the federate's model (scenario over catalog), '' if none."""

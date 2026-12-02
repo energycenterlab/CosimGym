@@ -188,3 +188,11 @@ unique per run. See `docs/developer_guide.md` §9.
 Auto-assignment reserves a block `[P, P+4+n_federates]` per zmq broker, but only `P` comes from the free-port scan: a
 foreign process on `P+2..P+4+n` is not detected, and ports are released between scan and bind (a race on shared
 machines). Fix: probe the whole block and keep the sockets open until the broker starts (F-06 of the R2 plan).
+
+## 21. Planner fails on dependency chains deeper than ~1000 federates  (LOW)
+
+`SyncPlanner._compute_sccs` is a recursive Tarjan: a chain of ~1000+ federates, each subscribing to the previous one, raises
+`RecursionError` at launch (same on HEAD before S2; the S2 code — `_reaches`, `_cycle_order` — is iterative). Wide scenarios
+(e.g. `benchmark_scale_*`) are not affected. Not scheduled: iterative Tarjan is a small fix, to add to a phase of
+`docs/changes_reports/synchronization_semantics_plan.md` if a deep scenario appears. Related: `_cycle_order` rescans are
+O(|SCC|²), fine for SCCs of a few federates.

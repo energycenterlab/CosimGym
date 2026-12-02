@@ -25,6 +25,7 @@ Three lists below:
 Add a scenario here whenever you add a feature or a feature combination — this suite is
 the living contract that every pre-existing capability still works after a change.
 """
+import json
 import os
 import shutil
 import signal
@@ -48,6 +49,7 @@ SCENARIOS = [
     ("BASE + pv/battery",      "pv_batt_test_base"),
     ("BASE scale",             "benchmark_scale_local"),
     ("SYNC delay probe",       "sync_delay_probe"),
+    ("SYNC auto_break",        "sync_autobreak_test"),
     ("MULTIFED (hierarchy)",   "simple_test_multifederations"),
     ("DIST remote-ssh",        "distributed_demo"),
     ("PARALLEL model exec",    "benchmark_parallel_par"),
@@ -94,6 +96,7 @@ COMBOS = [
     ("2 zmq brokers + RL DQN", "pv_batt_DQN"),
     ("2 zmq brokers + RL SAC", "pv_batt_SAC"),
     ("EPLUS multi + PARALLEL", "bui0_eplus_multi_test"),
+    ("AUTO_BREAK + MULTIFED",  "combo_autobreak_multifed"),
 ]
 
 # --- tracked framework/env bugs: run, expect FAIL (xfail) --------------------
@@ -105,6 +108,12 @@ KNOWN_FAIL = {
 
 # Scenarios whose exit code is not enough: a post-run check on results/<tmp_name>/ decides PASS/FAIL.
 POST_CHECK = {"sync_delay_probe": "check_probe_results"}
+
+# S2: every run writes logs/<scenario>/<ts>/execution_plan.json; these must also record the cycle arc auto_break broke.
+EXPECT_BROKEN = {
+    "sync_autobreak_test":      ("federation_1.building_federate", "federation_1.pid_federate"),
+    "combo_autobreak_multifed": ("federation_2.p_c", "federation_1.p_a"),
+}
 
 # --- need the real remote machines; only with RUN_CLOUD=1 --------------------
 CLOUD_OPTIONAL = [
@@ -222,6 +231,12 @@ def run_scenario(name):
             time.sleep(4)
             ok, info = _once()
             info = "" if ok else (info if info != "PORT" else "port clash x2")
+        if ok and name in EXPECT_BROKEN:
+            plans = sorted((ROOT / "logs" / tmp_name).glob("*/execution_plan.json"))
+            broken = ({(b["producer"], b["consumer"]) for c in json.loads(plans[-1].read_text())["cycles"] for b in c["broken"]}
+                      if plans else None)
+            if broken != {EXPECT_BROKEN[name]}:
+                ok, info = False, f"auto_break broke {sorted(broken) if broken is not None else 'nothing: no execution_plan.json'}"
     finally:
         try:
             tmp.unlink()

@@ -52,7 +52,7 @@ EnergyPlus FMUs create these runtime working directories. They are git-ignored (
 
 ## Algebraic-loop / cycle error at launch
 
-If two federates subscribe to each other at the same step, `validate_causality_cycles` raises a `RuntimeError` describing the cycle. Break it by marking one subscription `causality: "next_step"`. See [Synchronization & Causality](scenario_configuration/synchronization.md).
+If two federates subscribe to each other at the same step, the default `synchronization.cycles: auto_break` breaks the loop itself (one WARNING per arc, details in `execution_plan.json`). With `cycles: error` a `RuntimeError` describes the cycle instead; break it by marking one subscription `causality: "next_step"`. See [Synchronization & Causality](scenario_configuration/synchronization.md).
 
 ## Startup-sync warnings about missing or invalid inputs
 

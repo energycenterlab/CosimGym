@@ -1,0 +1,130 @@
+# COMBO scenario: AUTO_BREAK + MULTIFED (S2 of docs/changes_reports/synchronization_semantics_plan.md).
+# A same_step ring p_a -> p_b -> p_c -> p_a that crosses two federations, with no causality and no
+# time_offset written anywhere: `synchronization.cycles: auto_break` must break it (WARNING) and run.
+
+version: "1.0.0"
+name: "combo_autobreak_multifed"
+scenario_description: "COMBO: a same_step cycle across 2 federations, resolved by cycles: auto_break."
+
+start_time: "2024-01-01T00:00:00"
+end_time: "2024-01-01T00:02:00"
+log_level: INFO
+
+memory_config:
+  batch_size: 1000
+  attrs: ["t_sim", "in_1"]
+  sink: json
+
+synchronization:
+  cycles: auto_break
+
+federations:
+  federation_1:
+    broker_config:
+      core_type: "tcp"
+      host: "localhost"
+      federates: 2
+      log_level: INFO
+    federate_configs:
+      p_a:
+        name: "p_a"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_c.0/t_sim]
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+      p_b:
+        name: "p_b"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_a.0/t_sim]
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}
+
+  federation_2:
+    broker_config:
+      core_type: "tcp"
+      host: "localhost"
+      federates: 1
+      log_level: INFO
+    federate_configs:
+      p_c:
+        name: "p_c"
+        type: "base"
+        log_level: INFO
+        core_type: "tcp"
+        timing_configs:
+          real_period: 1
+        flags:
+          terminate_on_error: true
+          wait_for_current_time_update: false
+        connections:
+          endpoints: []
+          subscribes:
+            - key: "in_1"
+              type: "double"
+              units: "s"
+              targets:
+                '0': [p_b.0/t_sim]
+          publishes:
+            - key: "t_sim"
+              type: "double"
+              units: "s"
+        model_configs:
+          instantiation:
+            model_name: "sync_probe"
+            n_instances: 1
+            prefix: "probe"
+            parallel_execution: false
+          parameters: {}
+          init_state: {}
+          user_defined: {}

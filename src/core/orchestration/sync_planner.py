@@ -5,6 +5,8 @@ Extracted verbatim from ``ScenarioManager`` (refactor R1a, no behavior change). 
 (``config``, ``logger``, run window, an ``engine_of`` lookup for the catalog) instead of the whole manager and
 mutates the same ``ScenarioConfig`` it is given. Import direction is one-way: this module imports ``rl_setup``.
 """
+import json
+import logging
 from collections import deque
 
 from utils.config_dataclasses import StartupSyncConfig
@@ -36,6 +38,39 @@ def reset_in_federate_ticks(values, agent_period, real_period, federate, rolling
     return out
 
 
+def _name(node):
+    return f"{node[0]}.{node[1]}"
+
+
+def write_execution_plan(plan, directory):
+    """Write ``execution_plan.json`` and its readable twin ``execution_plan.md`` (a run output, not a repo doc)."""
+    from pathlib import Path
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / 'execution_plan.json').write_text(json.dumps(plan, indent=2))
+    lines = [f"# Execution plan\n\nscheme `{plan['scheme']}`, cycles `{plan['cycles_policy']}`, "
+             f"min real_period {plan['min_real_period']} s, offset_step {plan['offset_step']}\n",
+             "## Stages (run order inside one tick)\n", "| stage | federate | real_period | time_period | offset | source |", "|---|---|---|---|---|---|"]
+    for name, f in sorted(plan['federates'].items(), key=lambda kv: (kv[1]['stage'] or 0, kv[0])):
+        lines.append(f"| {f['stage']} | {name} | {f['real_period']} | {f['time_period']} | {f['time_offset']} | {f['time_offset_source']} |")
+    delayed = [a for a in plan['arcs'] if a['expected_delay']]
+    lines += [f"\n## Arcs with delay ({len(delayed)} of {plan['arcs_total']}; {plan['arcs_same_step']} plain same_step arcs not listed)\n", "| producer -> consumer | variables | origin | mechanism |", "|---|---|---|---|"]
+    lines += [f"| {a['producer']} -> {a['consumer']} | {', '.join(a['variables'])} | {a['causality_origin']} | {a['mechanism']} |"
+              for a in delayed[:200]]
+    if len(delayed) > 200:
+        lines.append(f"\n... {len(delayed) - 200} more in execution_plan.json")
+    lines.append(f"\n## Cycles broken ({len(plan['cycles'])})\n")
+    for cyc in plan['cycles']:
+        lines += [f"### {' -> '.join(cyc['members'])}\n", "| node | internal in | external in | out | delta |", "|---|---|---|---|---|"]
+        lines += [f"| {r['node']} | {r['in_internal']} | {r['in_external']} | {r['out']} | {r['delta']} |" for r in cyc['table']]
+        lines.append("\nchoices: " + ", ".join(f"{c['node']} ({c['reason']})" for c in cyc['choices']))
+        lines += [f"- broken: {b['producer']} -> {b['consumer']} ({', '.join(b['variables'])})" for b in cyc['broken']]
+        lines.append("")
+    if plan['warnings']:
+        lines += ["## Warnings\n"] + [f"- {w}" for w in plan['warnings']]
+    (directory / 'execution_plan.md').write_text("\n".join(lines) + "\n")
+
+
 class SyncPlanner:
     def __init__(self, config, logger, start_time, end_time, engine_of=None):
         self.config = config
@@ -45,6 +80,15 @@ class SyncPlanner:
         self._engine_of = engine_of  # federate -> fmu_engine; needs the catalog in Redis, so injected by the manager
         self.duration_time = None
         self.min_real_period = None
+        self.execution_plan = None
+        self._cycle_weight = 'variables'  # 'arcs' only for tests: where counting variables or arcs diverges
+        self._cycles = []  # one record per broken SCC, for the execution plan
+        self._warnings = []
+        self._offset_step = None
+
+    def _warn(self, message):
+        self.logger.warning(message)
+        self._warnings.append(message)
 
     def rl_builder(self):
         return RLScenarioBuilder(self.config, self.logger, self._normalize_subscription_causality,
@@ -223,7 +267,7 @@ class SyncPlanner:
             if causality == "same_step":
                 if off_p >= off_c and (p, c, 's') not in warned:
                     warned.add((p, c, 's'))
-                    self.logger.warning(
+                    self._warn(
                         f"same_step subscription {p[1]}->{c[1]} needs {p[1]} to run first but the offsets are "
                         f"{off_p} >= {off_c}: the value arrives one tick late.")
                 continue
@@ -231,31 +275,170 @@ class SyncPlanner:
                 sub.staged = True
                 if timing[p].real_period < timing[c].real_period and (p, c, 'f') not in warned:
                     warned.add((p, c, 'f'))
-                    self.logger.warning(
+                    self._warn(
                         f"next_step subscription {p[1]}->{c[1]} is staged but {p[1]} is faster "
                         f"(real_period {timing[p].real_period}s < {timing[c].real_period}s): "
                         f"{c[1]} sees the value of its own tick, not the last one before it.")
 
-    def _validate_causality_cycles(self):
-        sync_cfg = self.config.synchronization if self.config.synchronization else None
-        if not sync_cfg or not sync_cfg.validate_causality_cycles:
-            return
+    def _is_rl(self, node):
+        return getattr(self.config.federations[node[0]].federate_configs[node[1]], 'type', None) == 'rl'
 
-        nodes, adjacency, _, _ = self._build_federate_dependency_graph(include_next_step=False)
-        if not nodes:
-            return
+    def _cycle_order(self, members, weight, external, key):
+        """Eades-Lin-Smyth order of one SCC: rl federates first, then sources to the front, sinks to the back, and
+        the node with the largest delta when neither exists. Returns (order, choices, table)."""
+        out = {v: {} for v in members}
+        inn = {v: {} for v in members}
+        for (p, c), w in weight.items():
+            out[p][c] = w
+            inn[c][p] = w
+        table = [{'node': _name(v), 'in_internal': sum(inn[v].values()), 'in_external': external.get(v, 0),
+                  'out': sum(out[v].values()),
+                  'delta': sum(out[v].values()) - sum(inn[v].values()) - external.get(v, 0)} for v in sorted(members, key=key)]
+        head = sorted((v for v in members if self._is_rl(v)), key=key)
+        choices = [{'node': _name(v), 'reason': 'rl-first'} for v in head]
+        tail = []
+        rest = set(members) - set(head)
 
-        sccs = self._compute_sccs(nodes, adjacency)
-        problematic = [sorted(comp) for comp in sccs if len(comp) > 1]
-        if not problematic:
-            return
+        def take(v, reason):
+            rest.discard(v)
+            choices.append({'node': _name(v), 'reason': reason})
 
-        message = (
-            "Detected same_step dependency cycles that cannot be resolved with non-iterative HELICS time requests: "
-            f"{problematic}. Mark at least one subscription in each cycle as causality='next_step' "
-            "or switch to iterative HELICS execution for that loop."
-        )
-        raise RuntimeError(message)
+        while rest:
+            moved = True
+            while moved:  # shortcut: O(|SCC|^2) rescans, SCCs are a handful of federates; bucket queues if one grows large
+                moved = False
+                for v in sorted(rest, key=key):
+                    if v in rest and not any(c in rest for c in out[v]):
+                        tail.insert(0, v)
+                        take(v, 'sink')
+                        moved = True
+                for v in sorted(rest, key=key):
+                    if v in rest and not any(p in rest for p in inn[v]):
+                        head.append(v)
+                        take(v, 'source')
+                        moved = True
+            if not rest:
+                break
+            delta = {v: sum(w for c, w in out[v].items() if c in rest) - sum(w for p, w in inn[v].items() if p in rest)
+                        - external.get(v, 0) for v in rest}
+            best = max(delta.values())
+            tied = [v for v in rest if delta[v] == best]
+            v = min(tied, key=key)
+            head.append(v)
+            take(v, 'max-delta' if len(tied) == 1 else 'tie:yaml-order')
+        return head + tail, choices, table
+
+    def _validate_causality_cycles(self, arcs=None):
+        """Step 3. Every same_step SCC with more than one federate: ``cycles: error`` raises (naming the arcs the
+        heuristic would break), ``auto_break`` turns those arcs into next_step. Returns the arcs, refreshed."""
+        nodes, name_lookup = self._federate_nodes()
+        if arcs is None:
+            arcs = list(self._subscription_arcs(nodes, name_lookup))
+        self._cycles = []
+        _, adjacency, _, _ = self._build_federate_dependency_graph(include_next_step=False, arcs=arcs)
+        sccs = [comp for comp in self._compute_sccs(nodes, adjacency) if len(comp) > 1]
+        if not sccs:
+            return arcs
+
+        yaml_index = {(fn, n): i for i, (fn, n, _) in enumerate(self._iter_federates())}
+        key = lambda v: (yaml_index[v], v)  # noqa: E731  YAML order first, then (federation, name)
+        comp_of = {v: i for i, comp in enumerate(sccs) for v in comp}
+        weight = [{} for _ in sccs]
+        external = [{} for _ in sccs]
+        seen = set()
+        for _, p, c, causality in arcs:
+            if causality != 'same_step' or c not in comp_of:
+                continue
+            if self._cycle_weight == 'arcs':
+                if (p, c) in seen:
+                    continue
+                seen.add((p, c))
+            i = comp_of[c]
+            if comp_of.get(p) == i:
+                weight[i][(p, c)] = weight[i].get((p, c), 0) + 1
+            else:
+                external[i][c] = external[i].get(c, 0) + 1
+
+        broken, found = set(), []
+        for i, comp in enumerate(sccs):
+            order, choices, table = self._cycle_order(comp, weight[i], external[i], key)
+            pos = {v: k for k, v in enumerate(order)}
+            closing = {pc for pc in weight[i] if pos[pc[0]] > pos[pc[1]]}
+            broken |= closing
+            found.append((order, choices, table, closing))
+
+        variables = {}
+        for sub, p, c, causality in arcs:
+            if causality == 'same_step' and (p, c) in broken:
+                variables.setdefault((p, c), []).append(sub.key)
+
+        if self.config.synchronization.cycles == 'error':
+            suggestion = ", ".join(f"{p[1]}->{c[1]} ({'/'.join(v)})" for (p, c), v in sorted(variables.items()))
+            raise RuntimeError(
+                "Detected same_step dependency cycles that cannot be resolved with non-iterative HELICS time requests: "
+                f"{[sorted(comp) for comp in sccs]}. Mark at least one subscription in each cycle as causality='next_step' "
+                f"(suggested: {suggestion}) or set synchronization.cycles: auto_break.")
+
+        touched, new_arcs, mixed = {}, [], set()
+        for sub, p, c, causality in arcs:
+            if causality == 'same_step' and (p, c) in broken:
+                touched[id(sub)] = sub
+        for sub, p, c, causality in arcs:
+            if id(sub) in touched:
+                if (p, c) not in broken and causality == 'same_step' and id(sub) not in mixed:
+                    mixed.add(id(sub))
+                    self._warn(f"subscription '{sub.key}' of {c[1]} also lists {p[1]}, which is not part of a cycle: "
+                               f"the whole subscription becomes next_step.")
+                causality = 'next_step'
+            new_arcs.append((sub, p, c, causality))
+        for sub in touched.values():
+            sub.causality, sub.causality_origin = 'next_step', 'auto_break'
+
+        _, adjacency, _, _ = self._build_federate_dependency_graph(include_next_step=False, arcs=new_arcs)
+        if any(len(comp) > 1 for comp in self._compute_sccs(nodes, adjacency)):
+            raise RuntimeError("auto_break left a same_step cycle: planner bug.")  # defensive, the order is a topological one
+
+        debug = self.logger.isEnabledFor(logging.DEBUG)
+        for order, choices, table, closing in found:
+            names = [p[1] for p in order]
+            record = {'members': [_name(v) for v in order], 'table': table, 'choices': choices,
+                      'broken': [{'producer': _name(p), 'consumer': _name(c), 'variables': variables[(p, c)]}
+                                 for p, c in sorted(closing)]}
+            self._cycles.append(record)
+            if debug:
+                self.logger.debug(f"cycle {names}: node | internal in | external in | out | delta")
+                for r in table:
+                    self.logger.debug(f"  {r['node']} | {r['in_internal']} | {r['in_external']} | {r['out']} | {r['delta']}")
+                self.logger.debug("  choices: " + ", ".join(f"{c['node']} ({c['reason']})" for c in choices))
+            for p, c in sorted(closing):
+                self._warn(f"cycle {names}: {p[1]}->{c[1]} ({', '.join(variables[(p, c)])}) treated as next_step (auto_break)")
+        return new_arcs
+
+    def _build_execution_plan(self, arcs):
+        # Only the arcs that carry information are listed (delay 1 or staged); plain same_step/order arcs follow from
+        # stage/offset and are only counted: the plan costs O(federates + delayed arcs), not O(arcs).
+        merged, plain = {}, 0
+        for sub, p, c, causality in arcs:
+            if causality == 'same_step' and not sub.staged:
+                plain += 1
+                continue
+            merged.setdefault((p, c, causality, sub.causality_origin, bool(sub.staged)), []).append(sub.key)
+        federates = {}
+        for fn, n, f in self._iter_federates():
+            tc = f.timing_configs
+            federates[f"{fn}.{n}"] = {'real_period': tc.real_period, 'time_period': tc.time_period, 'stage': tc.stage,
+                                      'time_offset': tc.time_offset, 'time_offset_source': tc.time_offset_source}
+        return {
+            'scheme': 'sequential', 'cycles_policy': self.config.synchronization.cycles,
+            'min_real_period': self.min_real_period, 'offset_step': self._offset_step,
+            'federates': federates,
+            'arcs_total': len(arcs), 'arcs_same_step': plain,  # `arcs` below = the rest
+            'arcs': [{'producer': _name(p), 'consumer': _name(c), 'variables': keys, 'causality': causality,
+                      'causality_origin': origin, 'mechanism': 'staging' if staged else 'order',
+                      'expected_delay': 1 if causality == 'next_step' else 0}
+                     for (p, c, causality, origin, staged), keys in merged.items()],
+            'cycles': self._cycles, 'warnings': self._warnings,
+        }
 
     def _compute_sccs(self, nodes, adjacency):
         index = 0
@@ -296,12 +479,13 @@ class SyncPlanner:
 
         return sccs
 
-    def _apply_auto_time_offsets(self):
+    def _apply_auto_time_offsets(self, arcs=None):
         sync_cfg = self.config.synchronization.auto_offset if self.config.synchronization else None
         nodes, name_lookup = self._federate_nodes()
         if not nodes:
             return
-        arcs = list(self._subscription_arcs(nodes, name_lookup))  # resolved once, shared by the three passes
+        if arcs is None:
+            arcs = list(self._subscription_arcs(nodes, name_lookup))  # resolved once, shared by the three passes
         if not sync_cfg or not sync_cfg.enabled:
             self.logger.info("Auto time-offset sequencing disabled by scenario synchronization policy.")
             for _, _, f in self._iter_federates():
@@ -380,7 +564,7 @@ class SyncPlanner:
         offset_step = sync_cfg.offset_step
         if max_stage > 0 and offset_step * max_stage >= 1.0:
             adjusted = 0.9 / max_stage
-            self.logger.warning(
+            self._warn(
                 f"Auto offset step {offset_step} is too large for max stage {max_stage}. "
                 f"Clamping step to {adjusted:.6f}."
             )
@@ -404,6 +588,7 @@ class SyncPlanner:
             federate_conf.timing_configs.time_offset_source = 'auto'
             applied_offsets[node] = new_offset
 
+        self._offset_step = offset_step
         self.logger.info(f"Auto time-offset sequencing applied: {applied_offsets}")
         self._assign_mechanisms(arcs)
 
@@ -420,8 +605,8 @@ class SyncPlanner:
         # Apply synchronization defaults/policies before final timing assignment.
         self._apply_startup_sync_defaults()
         self._resolve_causalities()
-        self._validate_causality_cycles()
-        self._apply_auto_time_offsets()
+        arcs = self._validate_causality_cycles()
+        self._apply_auto_time_offsets(arcs)
 
         # set timing configs for all federates
         for federation_name, federation in self.config.federations.items():
@@ -436,6 +621,7 @@ class SyncPlanner:
                 federate.timing_configs.time_stop = n_steps
 
         self._assign_federate_rl_configs()
+        self.execution_plan = self._build_execution_plan(arcs)
 
     def _assign_federate_rl_configs(self):
         """Give every physical federate the episode/reset facts in its own ticks.

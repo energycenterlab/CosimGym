@@ -21,7 +21,7 @@ synchronization:
     enabled: true
     offset_step: 0.1
     override_existing_offsets: false
-  validate_causality_cycles: true
+  cycles: auto_break
 
 reinforcement_learning_config: ...   # omit for plain co-simulation
 
@@ -117,7 +117,7 @@ synchronization:
     missing_inputs_policy: "warn"
     invalid_inputs_policy: "warn"
   default_subscription_causality: "same_step"
-  validate_causality_cycles: true
+  cycles: auto_break      # auto_break | error  (validate_causality_cycles is ignored)
 ```
 
 ---
