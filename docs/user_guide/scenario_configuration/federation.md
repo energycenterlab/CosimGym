@@ -46,7 +46,7 @@ broker_config:
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | `core_type` | string | `"tcp"` | **One protocol per scenario:** the first explicit value found in any federation is applied to every broker and federate core; federations that set different values raise `ValueError`. Prefer the single-socket `"zmq_ss"` / `"tcp_ss"` for distributed runs (ScenarioManager warns otherwise). |
-| `port` | int | auto | Free ports drawn from the HELICS range (`COSIM_HELICS_PORT_MIN..MAX`, default 20000–30000) |
+| `port` | int | auto | Free ports drawn from the HELICS range (`COSIM_HELICS_PORT_MIN..MAX`, default 20000–30000). With `core_type: zmq` a broker also uses `port+1` and one port per local federate from `port+5`, so auto-assignment (and the check against your explicit `port`s) reserves a block of `5 + n_federates` ports per broker |
 | `federates` | int | auto | If set, validated against the count of `federate_configs` entries |
 | `log_level` | LogLevel | `INFO` | Broker-level log verbosity |
 | `host` | string | `127.0.0.1` | Advertised broker address; becomes `deployment.manager_address` when the scenario has remote federates |

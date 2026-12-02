@@ -108,6 +108,8 @@ connections and bind **no inbound listener** (measured). So:
 1. **federate → broker**: each federate dials the manager on `<port>` + `<port>+1`.
 2. **broker → federate**: the broker dials **each federate core back** at
    **`broker_port + 10 + n`** (23414, 23415, … for federates 1..n).
+   (Measured locally on HELICS 3.6.1, local cores bind from `broker_port + 5`; the manager reserves `[P, P+4+n]` on its own host only.
+   For remote firewalls open the whole range.)
 
 That second half means every remote must be *directly reachable* from the manager — which is
 impossible behind NAT, no matter what you open. Symptom: `core is unable to register and has timed

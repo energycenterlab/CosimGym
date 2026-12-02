@@ -21,13 +21,14 @@ class CatalogPrep:
         self.redis_client = redis_client
         self.simulation_id = simulation_id
         self.dynamic_catalog_index_key = dynamic_catalog_index_key
+        self.override_keys = []  # written by _enrich_dynamic_catalog_metadata, deleted by the manager's cleanup
 
     def _upload_config(self, redis_key):
         config_dict = self.config.model_dump()
         self.logger.info(f"Storing scenario configuration in Redis. config={pp.pformat(config_dict)}")
         if self.redis_client:
-                # Store config in Redis with 1 hour expiration
-                success = self.redis_client.set_json(redis_key, config_dict, expire_seconds=3600)
+                # No TTL: ScenarioManager._emergency_cleanup deletes it (a TTL could expire mid-run)
+                success = self.redis_client.set_json(redis_key, config_dict)
                 if not success:
                     raise RuntimeError("Failed to store config in Redis!")
                 
@@ -135,9 +136,10 @@ class CatalogPrep:
                 for instance_id in range(n_instances):
                     payload = self._build_dynamic_base_csv_specs(federate_conf, instance_id)
                     override_key = self._catalog_override_key(federation_name, federate_name, instance_id)
-                    success = self.redis_client.set_json(override_key, payload, expire_seconds=3600)
+                    success = self.redis_client.set_json(override_key, payload)
                     if not success:
                         raise RuntimeError(f"Failed to store dynamic metadata at Redis key: {override_key}")
+                    self.override_keys.append(override_key)
                     override_index.append({
                         "key": override_key,
                         "model_name": model_name,
@@ -147,7 +149,7 @@ class CatalogPrep:
                     })
                     self.logger.info(f"Dynamic catalog override written: {override_key}")
 
-        idx_ok = self.redis_client.set_json(self.dynamic_catalog_index_key, {"overrides": override_index}, expire_seconds=3600)
+        idx_ok = self.redis_client.set_json(self.dynamic_catalog_index_key, {"overrides": override_index})
         if not idx_ok:
             raise RuntimeError(f"Failed to store dynamic catalog override index at key: {self.dynamic_catalog_index_key}")
         self.logger.info(f"Dynamic catalog enrichment completed with {len(override_index)} override(s)")

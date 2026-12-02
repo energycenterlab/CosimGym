@@ -93,7 +93,8 @@ class BrokerSupervisor:
                 return False
 
     def _broker_ports(self, broker_conf):
-        """Every port a broker occupies: the advertised one, plus zmq's paired reply socket."""
+        """The two ports a broker binds itself: the advertised one, plus zmq's paired reply socket.
+        (A zmq broker's *cores* take further ports above these: see `_normalize_broker_and_core_configs`.)"""
         ports = [broker_conf.port]
         if broker_conf.core_type == 'zmq':
             ports.append(broker_conf.port + 1)
@@ -208,26 +209,39 @@ class BrokerSupervisor:
         # 2. Reserve user-specified ports and pre-allocate enough free ones for
         #    every broker that needs one (including the hierarchy broker).
         # ------------------------------------------------------------------
-        reserved_ports = {
-            federation_conf.broker_config.port
-            for federation_conf in federations.values()
-            if federation_conf.broker_config and federation_conf.broker_config.port
-        }
+        # A zmq broker owns a whole block of ports, not just its advertised one (see
+        # _zmq_block): reserve the block of every broker, so neither an auto-assigned port nor
+        # the cores of a neighbouring broker can land inside it. tcp brokers need one port.
+        paired = core_type == 'zmq'
+
+        def _block(port, n_children):
+            return set(range(port, port + 5 + n_children)) if paired else {port}
+
+        reserved_ports = set()
+        for federation_conf in federations.values():
+            if federation_conf.broker_config and federation_conf.broker_config.port:
+                reserved_ports |= _block(federation_conf.broker_config.port, len(federation_conf.federate_configs))
         n_to_assign = sum(
             1 for federation_conf in federations.values()
             if not (federation_conf.broker_config and federation_conf.broker_config.port)
         )
         if n_federations > 1:
             n_to_assign += 1  # hierarchy (main) broker
-        auto_ports = deque(self._get_n_available_tcp_ports(n_to_assign, exclude_ports=reserved_ports))
+        # With blocks every taken port can make its neighbours unusable: scan for many more.
+        n_to_scan = 2 * n_to_assign * (5 + max(len(f.federate_configs) for f in federations.values())) + len(reserved_ports) if paired else n_to_assign
+        auto_ports = deque(self._get_n_available_tcp_ports(n_to_scan, exclude_ports=reserved_ports))
 
-        def _next_free_port():
-            try:
-                port = auto_ports.popleft()
-            except IndexError:
-                raise RuntimeError("Could not find enough free local TCP ports to assign to HELICS brokers.")
-            reserved_ports.add(port)
-            return port
+        def _next_free_port(n_children):
+            while True:
+                try:
+                    port = auto_ports.popleft()
+                except IndexError:
+                    raise RuntimeError("Could not find enough free local TCP ports to assign to HELICS brokers.")
+                block = _block(port, n_children)
+                if block & reserved_ports:
+                    continue  # overlaps a port already taken
+                reserved_ports.update(block)
+                return port
 
         # ------------------------------------------------------------------
         # 3. Normalize each federation's broker and propagate protocol, broker
@@ -256,7 +270,7 @@ class BrokerSupervisor:
             broker_conf.core_type = core_type
             broker_conf.host = broker_conf.host or default_broker_host
             if not broker_conf.port:
-                broker_conf.port = _next_free_port()
+                broker_conf.port = _next_free_port(len(federation_conf.federate_configs))
             broker_conf.address = f'{broker_conf.host}:{broker_conf.port}'
 
             n_federates = len(federation_conf.federate_configs)
@@ -323,7 +337,7 @@ class BrokerSupervisor:
                 # and host:port combinations need their own validation.
                 self.logger.error("Broker hierarchy for multi-computer scenarios is not implemented yet.")
             else:
-                main_port = _next_free_port()
+                main_port = _next_free_port(n_federations)
                 self._hierarchy_broker_config = BrokerConfig(
                     core_type=core_type,
                     port=main_port,
@@ -377,15 +391,15 @@ class BrokerSupervisor:
                 f'--loglevel={broker_conf.log_level.to_helics_level()}',
                 f'--coreType={broker_conf.core_type}',
                 f'--name={federation_name}.broker',
-                # shortcut: '' when broker_address is unset is passed to helics_broker as-is (KNOWN_ISSUES F-23), fix in R2
-                f'--broker_address={broker_conf.broker_address}' if broker_conf.broker_address else ''
+                *([f'--broker_address={broker_conf.broker_address}'] if broker_conf.broker_address else [])
             ])
 
     def _start_broker(self, broker_conf, logger_name, broker_name, label, log_file_name, start_log, build_cmd):
         """Shared spawn path of the hierarchy and per-federation brokers (only the command line,
         names and log labels differ)."""
+        # Outside the try: the except below logs through broker_logger, so it must be bound first.
+        broker_logger = self._broker_cmd_logger_set(logger_name)
         try:
-            broker_logger = self._broker_cmd_logger_set(logger_name)
             broker_cmd = build_cmd()
             if self._broker_binds_externally(broker_conf):
                 # The zmq core binds its receive sockets to 127.0.0.1 by default no

@@ -128,21 +128,21 @@ class TestBrokerCommands:
         assert m.labels == [('ports_free', "Broker for federation 'f1'"), ('listening', "Broker for federation 'f1'"), ('reader',)]
         assert m.broker_processes == [p] and m.run_metrics.metrics['process_counts']['brokers_started'] == 1
 
-    def test_federation_broker_without_address_keeps_empty_argument(self, tmp_path, popen):
-        """Single federation: no hierarchy broker, so broker_address is unset and the argv carries a literal ''."""
+    def test_federation_broker_without_address_has_no_empty_argument(self, tmp_path, popen):
+        """Single federation: no hierarchy broker, so broker_address is unset and the argv has no --broker_address (F-23)."""
         cfg, m = self._normalized(tmp_path, 1)
         bc = cfg.federations['f1'].broker_config
         assert not bc.broker_address
         m._start_local_federation_broker(bc, 'f1')
         assert popen.calls[0].cmd == ['helics_broker', '--federates=1', '--port=23400',
-                                      '--loglevel=' + bc.log_level.to_helics_level(), '--coreType=tcp', '--name=f1.broker', '']
+                                      '--loglevel=' + bc.log_level.to_helics_level(), '--coreType=tcp', '--name=f1.broker']
 
-    def test_federation_broker_external_host_flag_comes_after_empty_argument(self, tmp_path, popen):
+    def test_federation_broker_external_host_flag_is_appended_last(self, tmp_path, popen):
         cfg, m = self._normalized(tmp_path, 1)
         bc = cfg.federations['f1'].broker_config
         bc.host = '192.168.1.10'
         m._start_local_federation_broker(bc, 'f1')
-        assert popen.calls[0].cmd[-2:] == ['', '--local_interface=0.0.0.0']
+        assert popen.calls[0].cmd[-2:] == ['--name=f1.broker', '--local_interface=0.0.0.0']
 
 
 # ---- __file__-relative paths -------------------------------------------------------------------------------
@@ -154,7 +154,7 @@ class TestPaths:
         fed = cfg.federations['f1'].federate_configs['a']
         m._create_local_federate('a', fed, 'f1')
         cmd = popen.calls[0].cmd
-        assert cmd[0] == 'python' and cmd[1] == str(ROOT / 'src' / 'core' / 'federate_launcher.py')
+        assert cmd[0] == sys.executable and cmd[1] == str(ROOT / 'src' / 'core' / 'federate_launcher.py')
         assert Path(cmd[1]).is_file()
         assert cmd[2:4] == ['--name', 'a'] and '--log-file' in cmd
 

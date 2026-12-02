@@ -22,24 +22,9 @@ Scenarios blocked by an entry here are listed in `tests/regression_suite.py`'s
 `KNOWN_FAIL` that starts passing is reported as **UNEXPECTED-PASS** — when that happens,
 remove it from `KNOWN_FAIL` *and* delete the entry here.
 
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-01.
 
 ---
-
-## 2. zmq auto-port allocation ignores the paired `port+1`  (MEDIUM)
-
-`ScenarioManager._get_n_available_tcp_ports()` hands out N single free ports, but a `zmq`
-broker occupies both `port` and `port+1` (`_broker_ports()`). When ≥2 zmq brokers are
-auto-assigned (e.g. any 2-federation RL scenario: the hierarchy broker + the framework-created
-`rl_federation` broker, whose port is hardcoded `None` in `_create_RL_federation()`), the
-allocator can hand out two adjacent ports; the first broker's `port+1` then collides with the
-second broker's advertised port and `_assert_broker_ports_free()` aborts. Deterministic on
-`pv_batt_DQN` / `pv_batt_SAC`; probabilistic elsewhere (`simple_DQN_test` happened to get
-non-adjacent ports and passed).
-
-- **Fix:** reserve `port+1` for `core_type: zmq` inside `_get_n_available_tcp_ports` (or exclude
-  odd/even adjacency).
-- **Workaround:** use `core_type: tcp` (single port, no `+1`) or `zmq_ss`.
 
 ## 3. `RL_Simple_Agent` catalog model is a non-functional skeleton  (LOW)
 
@@ -218,3 +203,28 @@ tick) is correct. Measured 2026-11-30 with the `sync_delay_probe` scenario: dela
   `uninterruptible: false` (default) an early grant would desynchronize `ts`/`date_time` from HELICS (hypothesis, not
   reproduced).
 - **Fix:** S4 of `docs/changes_reports/synchronization_semantics_plan.md` (errors instead of silent fallbacks).
+
+## 18. A failed run still exits with code 0  (LOW)
+
+`ScenarioManager.start_scenario()` catches every `Exception` of the run (federate failures, broker
+errors) and returns normally after cleanup; `main()` only exits non-zero for exceptions raised
+*outside* it (bad config, `__init__`). Anything that looks at the exit code (e.g. `run_bench.py` records it) sees
+success for a run that printed "did NOT complete successfully".
+The regression suite is unaffected (it reads the output text).
+
+- **Fix:** make `start_scenario` return its success flag (or re-raise) and let `main()` exit 1.
+- **Workaround:** read the printed "completed successfully" marker.
+
+## 19. Redis keys of a run killed with SIGKILL are never deleted  (LOW)
+
+Run keys have no TTL and are deleted by `_emergency_cleanup`, which cannot run on `SIGKILL`
+(timeouts of the regression runner and `run_bench.py`, `kill -9`). They stay in Redis, small and
+unique per run. See `docs/developer_guide.md` §9.
+
+- **Workaround:** purge `cosim:*` between campaigns (command in the developer guide).
+
+## 20. zmq port blocks are not probed and not held until spawn  (LOW)
+
+Auto-assignment reserves a block `[P, P+4+n_federates]` per zmq broker, but only `P` comes from the free-port scan: a
+foreign process on `P+2..P+4+n` is not detected, and ports are released between scan and bind (a race on shared
+machines). Fix: probe the whole block and keep the sockets open until the broker starts (F-06 of the R2 plan).

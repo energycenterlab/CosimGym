@@ -13,6 +13,7 @@ created: 2026-03-17
 import time
 import subprocess
 import signal
+import sys
 import os
 from pathlib import Path
 import shutil
@@ -90,6 +91,7 @@ class ScenarioManager:
         self.redis_key = None
         self.redis_url = None
         self.dynamic_catalog_index_key = None
+        self._override_keys = []  # dynamic catalog override keys, deleted in _emergency_cleanup
 
         # Collaborators (R1b). Each owns its state; the properties below expose it under the
         # old names so _emergency_cleanup still sees every process and metric.
@@ -174,6 +176,7 @@ class ScenarioManager:
         prep = self._catalog_prep()
         prep._enrich_dynamic_catalog_metadata()
         self.dynamic_catalog_index_key = prep.dynamic_catalog_index_key
+        self._override_keys = prep.override_keys
 
     def _assert_catalog_ready(self):
         self._catalog_prep()._assert_catalog_ready()
@@ -188,7 +191,7 @@ class ScenarioManager:
         """
         # Ignore any further interrupt for the rest of the process's life. A second Ctrl+C
         # used to re-enter this handler mid-cleanup: _emergency_cleanup saw _cleanup_done
-        # and returned at once, then exit(0) raised SystemExit *inside the first cleanup's
+        # and returned at once, then sys.exit raised SystemExit *inside the first cleanup's
         # kill loop*, abandoning every process it had not reached yet (measured: 83-124
         # orphaned federates out of 201). Cleanup is the last thing this process does, so
         # there is nothing left worth interrupting.
@@ -196,7 +199,7 @@ class ScenarioManager:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         print(f"\nReceived signal {signum}. Shutting down scenario (further interrupts ignored)...")
         self._emergency_cleanup()
-        exit(0)
+        sys.exit(128 + signum)
 
     def _emergency_cleanup(self, success= False):
         """
@@ -256,22 +259,23 @@ class ScenarioManager:
         # Calculate cleanup phase duration
         if 'cleanup_start' in self.metrics and self.metrics['cleanup_start']:
             cleanup_delta = (self.metrics['cleanup_end'] - self.metrics['cleanup_start']).total_seconds()
-            self.metrics['phase_durations']['cleanup'] = cleanup_delta
+            self.metrics['phase_durations']['cleanup_duration'] = cleanup_delta
         
         # Calculate total duration
         if self.metrics['simulation_start']:
             end_time = self.metrics['cleanup_end']
             self.metrics['total_duration'] = (end_time - self.metrics['simulation_start']).total_seconds()
         
-        # Delete redis key for this simulation
-        if self.redis_client and self.redis_key:
-            self.redis_client.delete(self.redis_key)
-        # ... and the per-machine federate lists published by _spawn_remote_batches.
-        for spawn_key in getattr(self, '_spawn_keys', []):
-            try:
-                self.redis_client.delete(spawn_key)
-            except Exception:
-                pass
+        # Delete every Redis key this run created (none carries a TTL): the config, the
+        # per-machine federate lists (_spawn_remote_batches) and the dynamic catalog overrides.
+        run_keys = [self.redis_key, *getattr(self, '_spawn_keys', []),
+                    *getattr(self, '_override_keys', []), self.dynamic_catalog_index_key]
+        if self.redis_client:
+            for key in filter(None, run_keys):
+                try:
+                    self.redis_client.delete(key)
+                except Exception as e:
+                    self.logger.warning(f"Could not delete redis key {key}: {e}")
 
         # D3 perf: written before the prune check below so a perf.json documenting a
         # total failure (setup never got past broker/federate spawn) isn't itself pruned
@@ -332,7 +336,7 @@ class ScenarioManager:
 
         # Assigned before the try so the finally's _emergency_cleanup(success=...) is
         # always bound — e.g. a SIGINT during setup triggers the signal handler's
-        # exit(0) (SystemExit, caught by neither except below), which still unwinds
+        # sys.exit (SystemExit, caught by neither except below), which still unwinds
         # through finally.
         success = False
 
@@ -490,7 +494,8 @@ class ScenarioManager:
             "end_date": self.end_time.isoformat(),
             "duration_seconds": self.duration_time,
         }
-        json.dump(scenario_metadata, open(os.path.join(scenario_results_dir, 'metadata.json'), 'w'), indent=4)
+        with open(os.path.join(scenario_results_dir, 'metadata.json'), 'w') as f:
+            json.dump(scenario_metadata, f, indent=4)
         for federation_name, federation_conf in self.config.federations.items():
             federation_result_dir = os.path.join(scenario_results_dir, federation_name)
             os.makedirs(federation_result_dir, exist_ok=True)
@@ -677,4 +682,5 @@ def main(scenario_name):
 
     except Exception as e:
         print(f"Error: {e}")
+        sys.exit(1)
     # All processes (including multiple brokers) are cleaned up automatically

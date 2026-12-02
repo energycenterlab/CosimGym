@@ -8,6 +8,7 @@ and ``_spawn_keys``; the manager's cleanup reads them through it, so every proce
 
 import hashlib
 import os
+import sys
 import shutil
 import subprocess
 import tempfile
@@ -242,7 +243,7 @@ class FederateLauncher:
                 redis_url=self.redis_url,
                 log_file=str(federate_log_file),
             )
-            cmd = ['python', federate_launcher] + args
+            cmd = [sys.executable, federate_launcher] + args
 
             self.logger.info(f"Creating local federate: {federate_name} (type: {federate_config.type})")
 
@@ -250,15 +251,15 @@ class FederateLauncher:
             # (which bypass the federate's own logger) are visible instead of being lost in an
             # undrained PIPE. Separate from the federate's logger file to avoid handler clashes.
             stdio_path = self.logger_system.scenario_log_dir / "federates" / f"federate_{federate_name}.stdio.log"
-            stdio_file = open(stdio_path, 'wb')
-
-            # Create subprocess in new process group for proper cleanup
-            process = subprocess.Popen(
-                cmd,
-                preexec_fn=os.setsid,  # Create new process group
-                stdout=stdio_file,
-                stderr=subprocess.STDOUT
-            )
+            # The child inherits its own copy of the fd, so the manager's can be closed right after the spawn.
+            with open(stdio_path, 'wb') as stdio_file:
+                # Create subprocess in new process group for proper cleanup
+                process = subprocess.Popen(
+                    cmd,
+                    preexec_fn=os.setsid,  # Create new process group
+                    stdout=stdio_file,
+                    stderr=subprocess.STDOUT
+                )
             success_msg = f"Federate process started with PID: {process.pid}"
             self.logger.info(success_msg)
 
@@ -335,7 +336,7 @@ class FederateLauncher:
             machine_conf = self.config.deployment.machines[alias]
 
             spawn_key = f"cosim:spawn:{self.simulation_id}:{alias}"
-            if not self.redis_client.set_json(spawn_key, {'federates': specs}, expire_seconds=3600):
+            if not self.redis_client.set_json(spawn_key, {'federates': specs}):
                 raise RuntimeError(f"[{alias}] failed to publish federate list to Redis at {spawn_key}")
             self._spawn_keys.append(spawn_key)
 

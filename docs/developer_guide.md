@@ -147,3 +147,30 @@ in `docs/future_and_TODOs/`.
 | Federate cannot reach Redis | services up? `docker compose ... ps`; port in `src/.env` |
 | Distributed run aborts at preflight | the [checklist](user_guide/distributed_deployment.md#adding-a-machine-checklist) checks |
 | Known crash / limitation | [Known Issues](KNOWN_ISSUES.md) |
+
+## 9. Redis keys of a run (lifecycle)
+
+Redis is how the manager talks to its federate subprocesses (they are separate processes, often on
+other machines). Every run writes a few keys, all named after its `simulation_id`, and **none has a
+TTL**: the manager deletes them itself in `ScenarioManager._emergency_cleanup`. (Before, they expired
+after 1 h, which is shorter than some runs.)
+
+| Key | Written by | Read by | Deleted by |
+|---|---|---|---|
+| `cosim:config:<sim_id>` — the whole scenario config | `CatalogPrep._upload_config` | every federate at startup (`federate_launcher.py`) | `_emergency_cleanup` |
+| `cosim:catalog_override:<sim_id>:<federation>:<federate>:<n>` — per-instance catalog specs for `base_csv_reader` (columns depend on the CSV) | `CatalogPrep._enrich_dynamic_catalog_metadata` | `RedisCatalog` in the federate | `_emergency_cleanup` (listed in `ScenarioManager._override_keys`) |
+| `cosim:catalog_override_index:<sim_id>` — list of the keys above | same | `CatalogPrep._assert_catalog_ready`, federates | `_emergency_cleanup` |
+| `cosim:spawn:<sim_id>:<machine>` — federate list per remote machine (distributed runs only) | `FederateLauncher._spawn_remote_batches` | the remote `spawn_many` supervisor | `_emergency_cleanup` |
+| `cosim:override:...` — live digital-twin overrides | `override_registry.py` (dashboard / user) | the federate, every step | not by the manager; keeps its own 1 h TTL |
+
+When the cleanup runs: at the normal end, on any exception inside the run, on `SIGINT`/`SIGTERM`
+(the signal handler calls it, then exits with `128 + signum`) and from `atexit`. It runs once.
+**It cannot run on `SIGKILL`** (e.g. the regression runner's timeout, `run_bench.py`, `kill -9`,
+the machine losing power): those keys stay in Redis until someone removes them. They are small and
+unique per run, so they do not break later runs, but they accumulate.
+
+```bash
+docker exec cosim_redis redis-cli --scan --pattern 'cosim:*' | head          # what is there
+docker exec cosim_redis redis-cli --scan --pattern 'cosim:*' \
+  | xargs -r docker exec -i cosim_redis redis-cli del                         # purge (no run in progress!)
+```

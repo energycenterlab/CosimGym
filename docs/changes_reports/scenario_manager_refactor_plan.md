@@ -1,4 +1,4 @@
-**STATUS: IN CORSO** — R0 e R1a fatte (2026-11-30), R1b fatta (2026-12-01). Branch: `ScenarioManager-refactoring`. Il piano di semantica
+**STATUS: IN CORSO** — R0 e R1a fatte (2026-11-30), R1b e R2 fatte (2026-12-01). Branch: `ScenarioManager-refactoring`. Il piano di semantica
 (`synchronization_semantics_plan.md`) parte dopo R1 e lavora nel modulo `sync_planner.py` creato qui.
 
 # Piano — Modularizzazione di `ScenarioManager`
@@ -18,7 +18,7 @@
 - [x] **R0** — Test di caratterizzazione + golden della config normalizzata (+ S0 del piano di semantica)
 - [x] **R1a** — Estrazione `sync_planner`, `rl_setup` (nessun cambio di comportamento)
 - [x] **R1b** — Estrazione `brokers`, `federate_launching`, `catalog_prep`, `run_metrics` (nessun cambio di comportamento)
-- [ ] **R2** — Fix dei difetti del codice spostato (F-06, F-07, F-08, F-20, F-21, F-22, F-23, F-24, F-25)
+- [x] **R2** — Fix dei difetti del codice spostato (F-06, F-07, F-08, F-20, F-21, F-22, F-23, F-24, F-25)
 - [ ] **R3** — Pulizia del codice morto e ottimizzazioni (proposte D-*/O-*, approvate dall'autore all'avvio della fase)
 
 Dopo tutte le fasi dei due piani: **S10** del piano di semantica (ricreare e aggiornare l'artifact «Review
@@ -167,6 +167,17 @@ R3 (tabelle D-* e O-*).
 
 - Riferimenti dettagliati: report di review «Review CosimGym» (artifact claude.ai dell'autore, 2026-11-27), tabella 2.1.
 - **Fatto quando**: ogni fix ha un test, regression suite verde.
+- **Esito (2026-12-02)**: tutti e 9 i fix fatti, ognuno con test scritto prima e fallente su HEAD (`tests/test_scenario_manager_r2.py`, 15 test).
+  Scostamenti: **F-06** non basta riservare `port+1`: un broker zmq occupa `[P, P+4+n_federate]` (misurato con `ss`, i core stanno a P+5..), quindi
+  `_normalize_broker_and_core_configs` riserva un blocco per broker (anche per le porte utente, tcp invariato); con questo `pv_batt_DQN/SAC`
+  passano e sono ora in `COMBOS`, §2 di KNOWN_ISSUES e i due `KNOWN_FAIL` cancellati. **F-25**: nessun TTL + cancellazione esplicita
+  (config, spawn, override, indice) in `_emergency_cleanup`; documentato in `developer_guide.md` §9. **F-22/F-23**: cambiate due asserzioni
+  di `test_scenario_manager_r1b_freeze.py` (autorizzato). Nuove voci KNOWN_ISSUES: §18 (run fallita esce con 0, `start_scenario` inghiotte
+  le eccezioni), §19 (chiavi Redis perse su SIGKILL). **F-06 non fatto alla lettera**: il piano chiedeva anche «tiene i socket aperti fino allo spawn» (non implementato: resta la finestra tra scansione e bind) e i
+  blocchi sono controllati solo contro le porte riservate dal manager, non contro processi esterni che occupino P+2..P+4+n (voce KNOWN_ISSUES §20).
+  Verifica: pytest 538 passed / 5 skipped; golden `GOLDEN_SLOW=1` 116 passed, file intatto; regression suite completa 46 passed / 0 FAILED / 3 xfail
+  (in quel run pv_batt_DQN/SAC non erano in nessuna lista, perché solo in `KNOWN_FAIL` e rimossi); poi rilanciati da soli: PASS. La suite completa
+  con i due scenari in `COMBOS` non è stata rieseguita.
 
 ### R3 — Pulizia del codice morto e ottimizzazioni (proposte)
 

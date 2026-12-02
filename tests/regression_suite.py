@@ -90,14 +90,14 @@ COMBOS = [
     ("MULTIFED + PARALLEL",    "combo_multifed_parallel"),
     ("PARALLEL + GRID",        "multi_building_grid_test"),
     ("PARALLEL + RL rolling",  "combo_parallel_rl_rollingreset"),
+    ("2 zmq brokers + RL DQN", "pv_batt_DQN"),
+    ("2 zmq brokers + RL SAC", "pv_batt_SAC"),
     ("EPLUS multi + PARALLEL", "bui0_eplus_multi_test"),
 ]
 
 # --- tracked framework/env bugs: run, expect FAIL (xfail) --------------------
 # Fixing these is a *framework code* change, out of scope for a scenario-only pass.
 KNOWN_FAIL = {
-    "pv_batt_DQN":                            "zmq auto-port alloc ignores port+1 -> 2-broker RL collision",
-    "pv_batt_SAC":                            "zmq auto-port alloc ignores port+1 -> 2-broker RL collision",
     "simple_test_rlagent":                    "RL_Simple_Agent catalog model is a non-functional skeleton (env_step missing)",
     "Adelaide_test":                          "missing MinIO FMU object PCMA_1_0_control_2022.fmu (data/infra)",
     "sync_delay_probe":                       "next_step delays 2 ticks on feedback edges (KNOWN_ISSUES §16; fixed in S1)",
