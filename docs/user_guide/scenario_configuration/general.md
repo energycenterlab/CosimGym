@@ -17,6 +17,7 @@ memory_config:
   attrs: "all"
 
 synchronization:
+  scheme: sequential      # sequential | parallel (all arcs next_step, offsets 0)
   auto_offset:
     offset_step: 0.1
   cycles: auto_break
@@ -114,6 +115,7 @@ synchronization:
     invalid_inputs_policy: "warn"
   default_subscription_causality: "same_step"
   cycles: auto_break      # auto_break | error  (validate_causality_cycles is ignored)
+  scheme: sequential      # sequential | parallel: see synchronization.md, "Scheme: parallel"
 ```
 
 ---

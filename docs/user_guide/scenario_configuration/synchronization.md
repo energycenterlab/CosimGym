@@ -61,6 +61,7 @@ One safety guard applies: if `offset_step × max_stage ≥ 1.0`, the offsets wou
 
 ```yaml
 synchronization:
+  scheme: sequential                 # sequential (default, Gauss-Seidel) | parallel (Jacobi), see "Scheme: parallel"
   auto_offset:
     offset_step: 0.1           # fractional HELICS time units per dependency stage
   cycles: auto_break                 # auto_break (default): break same_step cycles, WARNING per arc | error: raise RuntimeError
@@ -199,10 +200,20 @@ Every run writes the result to `execution_plan.json` / `execution_plan.md` next 
 
 ---
 
+## Scheme: `parallel`
+
+`synchronization.scheme: parallel` (Jacobi) drops the in-tick order: all federates run at the same HELICS time (every `time_offset` is 0) and **every** subscription becomes `next_step`. At equal time HELICS never delivers the value of the same instant, so each arc naturally has delay exactly 1 tick; nothing is staged by the federate (measured by the scenario `sync_parallel_probe`: 1 tick on every edge). The planner logs at INFO how many `same_step` arcs were converted (their `causality_origin` becomes `parallel`); cycles are not an issue (`cycles` is not used), and the execution plan only records the scheme and the counts `arcs_total` / `arcs_converted_same_step`.
+
+Use it when feedback delay of one tick is acceptable and federates should step concurrently instead of one after the other. Multi-rate: a consumer sees the last value published before its tick (a faster producer: one producer tick old; a slower one: zero-order hold, 1..one slow period). Note this differs from `sequential` `next_step` on a forward arc fast→slow, where the federate stages one extra consumer tick.
+
+Refused at launch (`ValueError` listing the federates): a declared `time_offset`, `flags.wait_for_current_time_update: true` (HELICS would deliver same-instant values, and several such federates deadlock), and `type: rl` federates (agent timing under `parallel` is not supported yet). Unresolved subscription targets and non-multiple `real_period` are errors as in `sequential`. Not to be confused with `parallel_execution` (parallel *model* execution inside a federate).
+
+---
+
 ## Summary
 
 | Problem | Solved by | Runs when |
 |---|---|---|
-| Sequential execution order each tick | `auto_offset` (HELICS fractional time offsets via topological sort) | Baked into config before launch; active every tick |
+| Sequential execution order each tick (or none: `scheme: parallel`) | `auto_offset` (HELICS fractional time offsets via topological sort) | Baked into config before launch; active every tick |
 | Algebraic loops (A→B→A, same step) | `synchronization.cycles` (`auto_break` / `error`) or an explicit `causality: "next_step"` | Resolved at launch; result in `execution_plan.json` |
 | Valid initial inputs before step 0 | `startup_sync` | Once per federate, before the simulation loop |

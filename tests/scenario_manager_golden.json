@@ -25849,6 +25849,202 @@
    "rl_federation"
   ]
  },
+ "combo_scheme_parallel_dist": {
+  "end_time": "2024-01-03T00:00:00",
+  "federates": {
+   "federation_1.battery_federate": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": [
+      "Battery_power",
+      "P_load",
+      "PV_power"
+     ]
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "Battery_power",
+      "targets": {
+       "0": [
+        "rb_controller.0/Battery_power"
+       ]
+      }
+     },
+     {
+      "causality": "next_step",
+      "key": "P_load",
+      "targets": {
+       "0": [
+        "load_federate.0/P_load"
+       ]
+      }
+     },
+     {
+      "causality": "next_step",
+      "key": "PV_power",
+      "targets": {
+       "0": [
+        "pv_federate.0/PV_power"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 48
+   },
+   "federation_1.load_federate": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 48
+   },
+   "federation_1.pv_federate": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "T_ext",
+      "targets": {
+       "0": [
+        "weather_federate.0/DryBulb"
+       ]
+      }
+     },
+     {
+      "causality": "next_step",
+      "key": "GHI",
+      "targets": {
+       "0": [
+        "weather_federate.0/GloHorzRad"
+       ]
+      }
+     },
+     {
+      "causality": "next_step",
+      "key": "DHI",
+      "targets": {
+       "0": [
+        "weather_federate.0/DifHorzRad"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 48
+   },
+   "federation_1.rb_controller": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "P_gen",
+      "targets": {
+       "0": [
+        "pv_federate.0/PV_power"
+       ]
+      }
+     },
+     {
+      "causality": "next_step",
+      "key": "P_load",
+      "targets": {
+       "0": [
+        "load_federate.0/P_load"
+       ]
+      }
+     },
+     {
+      "causality": "next_step",
+      "key": "SOC",
+      "targets": {
+       "0": [
+        "battery_federate.0/SOC"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 48
+   },
+   "federation_1.weather_federate": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 48
+   }
+  },
+  "federations": [
+   "federation_1"
+  ]
+ },
  "cs_s0_baseline": {
   "end_time": "2024-12-31T00:00:00",
   "federates": {
@@ -61458,6 +61654,350 @@
     "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 35040
+   }
+  },
+  "federations": [
+   "federation_1"
+  ]
+ },
+ "sync_parallel_probe": {
+  "end_time": "2024-01-01T00:02:00",
+  "federates": {
+   "federation_1.p_a": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 120
+   },
+   "federation_1.p_b": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "in_1",
+      "targets": {
+       "0": [
+        "p_a.0/t_sim"
+       ]
+      }
+     },
+     {
+      "causality": "next_step",
+      "key": "in_2",
+      "targets": {
+       "0": [
+        "p_a.0/t_sim"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 120
+   },
+   "federation_1.p_e1": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "in_1",
+      "targets": {
+       "0": [
+        "p_e2.0/t_sim"
+       ]
+      }
+     },
+     {
+      "causality": "next_step",
+      "key": "in_2",
+      "targets": {
+       "0": [
+        "p_e2.0/t_sim"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 120
+   },
+   "federation_1.p_e2": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "in_1",
+      "targets": {
+       "0": [
+        "p_e1.0/t_sim"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 120
+   },
+   "federation_1.p_fast1": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "in_1",
+      "targets": {
+       "0": [
+        "p_slow1.0/t_sim"
+       ]
+      }
+     },
+     {
+      "causality": "next_step",
+      "key": "in_2",
+      "targets": {
+       "0": [
+        "p_slow1.0/t_sim"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 120
+   },
+   "federation_1.p_fast2": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 120
+   },
+   "federation_1.p_slow1": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [],
+    "time_delta": 15.0,
+    "time_offset": 0.0,
+    "time_period": 15,
+    "time_stop": 8
+   },
+   "federation_1.p_slow2": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "in_1",
+      "targets": {
+       "0": [
+        "p_fast2.0/t_sim"
+       ]
+      }
+     },
+     {
+      "causality": "next_step",
+      "key": "in_2",
+      "targets": {
+       "0": [
+        "p_fast2.0/t_sim"
+       ]
+      }
+     }
+    ],
+    "time_delta": 15.0,
+    "time_offset": 0.0,
+    "time_period": 15,
+    "time_stop": 8
+   },
+   "federation_1.p_x": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "in_1",
+      "targets": {
+       "0": [
+        "p_z.0/t_sim"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 120
+   },
+   "federation_1.p_y": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "in_1",
+      "targets": {
+       "0": [
+        "p_x.0/t_sim"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 120
+   },
+   "federation_1.p_z": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "in_1",
+      "targets": {
+       "0": [
+        "p_y.0/t_sim"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 120
    }
   },
   "federations": [

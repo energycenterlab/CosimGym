@@ -51,6 +51,7 @@ SCENARIOS = [
     ("SYNC delay probe",       "sync_delay_probe"),
     ("SYNC auto_break",        "sync_autobreak_test"),
     ("SYNC manual offsets",    "sync_manual_offsets_test"),
+    ("SYNC scheme parallel",   "sync_parallel_probe"),
     ("MULTIFED (hierarchy)",   "simple_test_multifederations"),
     ("DIST remote-ssh",        "distributed_demo"),
     ("PARALLEL model exec",    "benchmark_parallel_par"),
@@ -91,6 +92,7 @@ SCENARIOS = [
 COMBOS = [
     ("DIST + MULTIFED",        "distributed_multifederation_test"),
     ("DIST + PARALLEL",        "combo_dist_parallel"),
+    ("DIST + SCHEME parallel", "combo_scheme_parallel_dist"),
     ("MULTIFED + PARALLEL",    "combo_multifed_parallel"),
     ("PARALLEL + GRID",        "multi_building_grid_test"),
     ("PARALLEL + RL rolling",  "combo_parallel_rl_rollingreset"),
@@ -108,7 +110,7 @@ KNOWN_FAIL = {
 }
 
 # Scenarios whose exit code is not enough: a post-run check on results/<tmp_name>/ decides PASS/FAIL.
-POST_CHECK = {"sync_delay_probe": "check_probe_results"}
+POST_CHECK = {"sync_delay_probe": "check_probe_results", "sync_parallel_probe": "check_parallel_probe_results"}
 
 # S2: every run writes logs/<scenario>/<ts>/execution_plan.json; these must also record the cycle arc auto_break broke.
 EXPECT_BROKEN = {
@@ -116,6 +118,9 @@ EXPECT_BROKEN = {
     "sync_manual_offsets_test": ("federation_1.building_federate", "federation_1.pid_federate"),
     "combo_autobreak_multifed": ("federation_2.p_c", "federation_1.p_a"),
 }
+
+# S5: these must be planned with scheme parallel: every federate at offset 0 and no arc listed with a mechanism.
+EXPECT_PARALLEL = {"sync_parallel_probe", "combo_scheme_parallel_dist"}
 
 # --- need the real remote machines; only with RUN_CLOUD=1 --------------------
 CLOUD_OPTIONAL = [
@@ -239,6 +244,11 @@ def run_scenario(name):
                       if plans else None)
             if broken != {EXPECT_BROKEN[name]}:
                 ok, info = False, f"auto_break broke {sorted(broken) if broken is not None else 'nothing: no execution_plan.json'}"
+        if ok and name in EXPECT_PARALLEL:
+            plans = sorted((ROOT / "logs" / tmp_name).glob("*/execution_plan.json"))
+            plan = json.loads(plans[-1].read_text()) if plans else None
+            if not plan or plan["scheme"] != "parallel" or any(f["time_offset"] != 0 for f in plan["federates"].values()):
+                ok, info = False, "execution_plan.json is missing or is not a parallel plan with all offsets 0"
     finally:
         try:
             tmp.unlink()

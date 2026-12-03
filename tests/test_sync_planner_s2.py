@@ -256,8 +256,15 @@ class TestExecutionPlan:
 
 # Over-specified: both arcs of a loop are hand-written next_step, so one broken arc is enough for the heuristic.
 SKIP = {'bui0_heatingpower_DQN', 'sync_delay_probe', 'sync_autobreak_test', 'sync_manual_offsets_test', 'combo_autobreak_multifed'}  # probe: p_e1/p_e2 mutual next_step on purpose (S0 case e); the other two have no hand-written next_step by design
+
+
+def _is_parallel(path):  # S5: `scheme: parallel` has no auto_break (every arc is next_step), nothing to compare
+    return 'scheme: parallel' in path.read_text()
+
+
 NAMES = sorted(p.stem for p in (ROOT / 'src' / 'scenarios').glob('*.yaml')
-               if not p.stem.startswith('_regr_') and p.stem not in SKIP and p.stat().st_size <= 5_000_000)
+               if not p.stem.startswith('_regr_') and p.stem not in SKIP and p.stat().st_size <= 5_000_000
+               and not _is_parallel(p))
 
 
 @pytest.mark.parametrize('name', NAMES)

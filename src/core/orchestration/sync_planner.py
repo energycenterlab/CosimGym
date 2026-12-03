@@ -54,7 +54,12 @@ def write_execution_plan(plan, directory):
     for name, f in sorted(plan['federates'].items(), key=lambda kv: (kv[1]['stage'] or 0, kv[0])):
         lines.append(f"| {f['stage']} | {name} | {f['real_period']} | {f['time_period']} | {f['time_offset']} | {f['time_offset_source']} |")
     delayed = [a for a in plan['arcs'] if a['expected_delay']]
-    lines += [f"\n## Arcs with delay ({len(delayed)} of {plan['arcs_total']}; {plan['arcs_same_step']} plain same_step arcs not listed)\n", "| producer -> consumer | variables | origin | mechanism |", "|---|---|---|---|"]
+    if plan['scheme'] == 'parallel':
+        lines += [f"\n## Arcs\n\nAll {plan['arcs_total']} arcs are next_step (delay 1 tick, delivered naturally by HELICS); "
+                  f"{plan['arcs_converted_same_step']} of them were declared same_step.\n"]
+        delayed = []
+    else:
+        lines += [f"\n## Arcs with delay ({len(delayed)} of {plan['arcs_total']}; {plan['arcs_same_step']} plain same_step arcs not listed)\n", "| producer -> consumer | variables | origin | mechanism |", "|---|---|---|---|"]
     lines += [f"| {a['producer']} -> {a['consumer']} | {', '.join(a['variables'])} | {a['causality_origin']} | {a['mechanism']} |"
               for a in delayed[:200]]
     if len(delayed) > 200:
@@ -84,6 +89,7 @@ class SyncPlanner:
         self._cycle_weight = 'variables'  # 'arcs' only for tests: where counting variables or arcs diverges
         self._cycles = []  # one record per broken SCC, for the execution plan
         self._warnings = []
+        self._converted = 0
         self._offset_step = None
         self._manual = None  # nodes whose component declares every time_offset (S3); None = not classified yet
 
@@ -334,6 +340,35 @@ class SyncPlanner:
                 f"say otherwise (producer->consumer: offsets): {'; '.join(violations)}. Fix the time_offset values, "
                 "mark the subscription next_step, or drop time_offset from the whole connected group to get automatic offsets.")
 
+    def _plan_parallel(self):
+        """S5, scheme parallel (Jacobi): every arc is next_step, every offset 0, nothing staged. At equal time HELICS
+        never delivers the value of the same instant, so each arc naturally has delay 1. Skips cycles/order/offsets.
+        Settings that would break that guarantee are errors. Returns the arcs, all next_step."""
+        problems = []
+        for what, bad in (
+                ("time_offset declared (parallel needs all offsets 0)", lambda f: f.timing_configs.time_offset_explicit),
+                ("flags.wait_for_current_time_update is true (HELICS delivers same-instant values; several federates with it deadlock)",
+                 lambda f: f.flags and f.flags.wait_for_current_time_update),
+                ("type rl (agent timing under parallel is not supported before S6)", lambda f: getattr(f, 'type', None) == 'rl')):
+            names = [f"{fn}.{n}" for fn, n, f in self._iter_federates() if bad(f)]
+            if names:
+                problems.append(f"{what}: {', '.join(names)}")
+        if problems:
+            raise ValueError("synchronization.scheme: parallel cannot be used with: " + "; ".join(problems) +
+                             ". Fix them or use scheme: sequential.")
+        nodes, name_lookup = self._federate_nodes()
+        arcs = list(self._subscription_arcs(nodes, name_lookup))  # still raises on unresolved targets (F-66)
+        self._converted = sum(1 for *_, causality in arcs if causality == 'same_step')
+        for sub, *_ in arcs:
+            if sub.causality == 'same_step':
+                sub.causality, sub.causality_origin = 'next_step', 'parallel'
+        for _, _, f in self._iter_federates():
+            t = f.timing_configs
+            t.time_offset, t.stage, t.time_offset_source = 0.0, 0, 'auto'
+        self.logger.info(f"scheme parallel: {self._converted} of {len(arcs)} arcs were same_step and are now next_step "
+                         f"(delay 1 tick); all time offsets are 0.")
+        return [(sub, p, c, 'next_step') for sub, p, c, _ in arcs]
+
     def _is_rl(self, node):
         return getattr(self.config.federations[node[0]].federate_configs[node[1]], 'type', None) == 'rl'
 
@@ -479,7 +514,8 @@ class SyncPlanner:
         # Only the arcs that carry information are listed (delay 1 or staged); plain same_step/order arcs follow from
         # stage/offset and are only counted: the plan costs O(federates + delayed arcs), not O(arcs).
         merged, plain = {}, 0
-        for sub, p, c, causality in arcs:
+        parallel = self.config.synchronization.scheme == 'parallel'
+        for sub, p, c, causality in ([] if parallel else arcs):  # parallel: one mechanism for all arcs, only counted
             if causality == 'same_step' and not sub.staged:
                 plain += 1
                 continue
@@ -490,7 +526,7 @@ class SyncPlanner:
             federates[f"{fn}.{n}"] = {'real_period': tc.real_period, 'time_period': tc.time_period, 'stage': tc.stage,
                                       'time_offset': tc.time_offset, 'time_offset_source': tc.time_offset_source}
         return {
-            'scheme': 'sequential', 'cycles_policy': self.config.synchronization.cycles,
+            'scheme': self.config.synchronization.scheme, 'cycles_policy': self.config.synchronization.cycles,
             'min_real_period': self.min_real_period, 'offset_step': self._offset_step,
             'federates': federates,
             'arcs_total': len(arcs), 'arcs_same_step': plain,  # `arcs` below = the rest
@@ -499,6 +535,7 @@ class SyncPlanner:
                       'expected_delay': 1 if causality == 'next_step' else 0}
                      for (p, c, causality, origin, staged), keys in merged.items()],
             'cycles': self._cycles, 'warnings': self._warnings,
+            **({'arcs_converted_same_step': self._converted} if parallel else {}),
         }
 
     def _compute_sccs(self, nodes, adjacency):
@@ -665,8 +702,11 @@ class SyncPlanner:
         self._apply_startup_sync_defaults()
         self._resolve_causalities()
         self._manual = None
-        arcs = self._validate_causality_cycles()
-        self._apply_auto_time_offsets(arcs)
+        if self.config.synchronization.scheme == 'parallel':
+            arcs = self._plan_parallel()
+        else:
+            arcs = self._validate_causality_cycles()
+            self._apply_auto_time_offsets(arcs)
 
         # set timing configs for all federates
         for federation_name, federation in self.config.federations.items():

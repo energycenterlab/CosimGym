@@ -119,6 +119,9 @@ class SynchronizationConfig(BaseModel):
     default_subscription_causality: str = "same_step"
     # Legacy (removed in S8): ignored since S2, `cycles` is the only switch.
     validate_causality_cycles: bool = True
+    # sequential: arcs are ordered (offsets) or staged per their causality. parallel (Jacobi): every arc becomes
+    # next_step, all offsets 0, nothing staged; HELICS itself gives the value of the previous tick (delay 1).
+    scheme: Literal['sequential', 'parallel'] = 'sequential'
     # same_step cycles: `auto_break` turns the arcs that close them into next_step (WARNING each); `error` raises.
     cycles: Literal['auto_break', 'error'] = 'auto_break'
 

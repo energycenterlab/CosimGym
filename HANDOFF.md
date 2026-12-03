@@ -5,44 +5,47 @@ Rules that govern this file live in `CLAUDE.md` → **Working Rules**. Read that
 
 ## Goal (session 2026-12-03, `eclab-cloud1`)
 
-Phase **S4** of `docs/changes_reports/synchronization_semantics_plan.md` ("Fix collegati": F-05, F-26, F-66, F-69). Only S4.
+Phase **S5** of `docs/changes_reports/synchronization_semantics_plan.md`: `synchronization.scheme: sequential | parallel`. Only S5.
 
 ## Current progress
 
-Branch `ScenarioManager-refactoring` (HEAD `f1f7707` = S3). S4 **implemented, NOT committed**. Plan S4 ticked with Esito (Italian). Code graph rebuilt (before the last string-only edit).
-- Full pytest (`GOLDEN_SLOW=1`): **747 passed, 2 skipped** (baseline 738 + 9 new). It predates one string-only change (ambiguity hint wording in `_why_unresolved`, one test line); after it, s4/sync/golden/s2 files re-run: 280 passed, 3 skipped.
-- Regression suite: **NOT run** (needs the author's go-ahead; last: 52 passed, 0 FAILED, 2 xfail).
+Branch `ScenarioManager-refactoring` (HEAD `679d38a` = S4). S5 **implemented, NOT committed**. Plan S5 ticked with Esito (Italian). Code graph rebuilt after the main edits (not after the last doc-only edits).
+- Regression suite (full, after S5): **54 passed, 0 FAILED, 2 xfail** (`simple_test_rlagent`, `Adelaide_test`). Includes both new scenarios.
+- Full pytest (`GOLDEN_SLOW=1`, final tree, 2026-12-03): **765 passed, 2 skipped** (baseline 747 + 18 new; the 2 corpus-test ids for the parallel scenarios no longer exist because they are excluded by rule).
 
 ### Done
-- **F-05**: nothing to do (fixed in S1; covered by `test_default_causality_applies_to_unmarked_subscription`, `test_scenario_default_causality_applies_when_omitted_F05`). No red test possible.
-- **F-26**: `sync_planner._scenario_setup_timing_vars` raises `ValueError` listing federates whose `real_period` is not a multiple of the minimum (TODO removed).
-- **F-66**: `_subscription_arcs` collects unresolved targets in the same pass and raises one `ValueError` at the end (consumer, key, reason via `_why_unresolved`: "no federate with that name" / "ambiguous ... federate names must be unique across federations"). `Adelaide_test.yaml`: target → `my_fmu_federate.0/Indoor Temp.` (verified in the FMU `modelDescription.xml`); `causality: next_step` was already declared, so no new cycle.
-- **F-69**: probe (temporary instrumentation, removed) on `sync_manual_offsets_test`, `sync_delay_probe`, `cs_s4_topo`, `cs_s5_dt`, `cs_s2_dqn`: ~1,900 requests, granted ≠ requested only at `ts=1` (initial offset). Hypothesis NOT reproduced. Author chose: one-off WARNING in `BaseFederate.request_time_advance` if `granted < requested − 1e-9`; no change to `ts`/`date_time` nor to the `uninterruptible` default.
-- Docs: `synchronization.md` (two checks), `federate.md` (flag note), `future_and_TODOs/synchronization_causality_plan.md` (event-driven prerequisite reworded), KNOWN_ISSUES (§4 without the dangling-subscription point; §17 reduced to the residual legacy `auto_offset` keys item → S8, per the author's choice), plan Esito.
+- `config_dataclasses.py`: `SynchronizationConfig.scheme: Literal['sequential','parallel'] = 'sequential'`.
+- `sync_planner.py`: `_plan_parallel` (all offsets 0, stage 0, every arc `next_step` unstaged; converted same_step arcs get `causality_origin: parallel`; skips cycle check, `auto_offset` and `_reaches`). Refused with one `ValueError` listing federates: declared `time_offset`, `flags.wait_for_current_time_update: true`, `type: rl`. F-66/F-26 still raise. Plan JSON reports `scheme`, `arcs_total`, `arcs_converted_same_step` (no arc list); `write_execution_plan` has a parallel branch.
+- Docs: `synchronization.md` (new section "Scheme: parallel", YAML example, summary row), `general.md` (2 places), `overview.md`, `KNOWN_ISSUES.md` §22 (RL refused under parallel → S6), `future_and_TODOs/synchronization_causality_plan.md` (scaling-cost line), plan Esito, new `docs/changes_reports/synchronization_semantics_changes.md` (S5 section only; S9 completes it). `developer_guide.md` and `scenario_tests.md` left unchanged on purpose (no command changed; catalogue does not list `sync_*`).
+- Perf (WITHOUT tracemalloc, alternated HEAD `git archive` / working tree): planner n=3000 sequential 0.10–0.12 s both, 179 MB; parallel 0.064–0.074 s, 175 MB. `benchmark_scale_local` copy, 2+2 alternated: sequential 32.1/28.9 s, parallel 29.3/28.3 s → noise. Verified the parallel run's `execution_plan.json` has scheme `parallel`, offsets all 0. Scripts: scratchpad `perf_s5.py`, `bench.py`.
 
 ### `tests/` diff
-- NEW `tests/test_sync_planner_s4.py` (9 tests: F-26 ×3, F-66 ×4, F-69 ×2; red on HEAD except controls).
-- `tests/test_scenario_manager_sync.py` (approved): `test_unresolved_target_is_silently_dropped` → `test_unresolved_target_raises_F66`; `test_non_divisor_period_is_truncated_F26` → `test_non_divisor_period_raises_F26` (both `pytest.raises`); header comment updated.
-- `tests/scenario_manager_golden.json` (approved): ONE line, Adelaide_test target string.
-- `tests/regression_suite.py`: unchanged. `Adelaide_test` stays in `KNOWN_FAIL` (MinIO object missing; only config-level verification possible). No new scenario (validation errors, unit-covered).
+- NEW `tests/test_sync_planner_s5.py` (13 tests; 9 red on HEAD, 4 controls).
+- `tests/test_sync_semantics.py`: `EXPECTED_PARALLEL`, `check_parallel_probe_results`, test `test_parallel_check_flags_a_same_instant_delivery`.
+- `tests/test_sync_planner_s2.py` (approved): corpus test now excludes scenarios containing `scheme: parallel` via `_is_parallel`; no assertion changed.
+- `tests/scenario_manager_golden.json` (approved): +540 lines, 0 deleted (2 new entries).
+- `tests/regression_suite.py`: SCENARIOS += `sync_parallel_probe`; COMBOS += `combo_scheme_parallel_dist`; `POST_CHECK`; `EXPECT_PARALLEL` check on `execution_plan.json`.
+- NEW scenarios: `src/scenarios/sync_parallel_probe.yaml`, `src/scenarios/combo_scheme_parallel_dist.yaml`.
+- Note: `git status` also shows S4 changes (HANDOFF of S4 said "NOT committed"; check `git log` — the S4 commit `679d38a` exists, so S4 files like `BaseFederate.py`, `test_sync_planner_s4.py` appearing in the graph diff may be stale graph state; trust `git status`).
 
 ### Hunk map for `git add -p`
-- `src/core/orchestration/sync_planner.py`: F-26 block after `min_real_period`; `_why_unresolved` + collect-and-raise in `_subscription_arcs`; removed TODO.
-- `src/core/BaseFederate.py`: class attr `_early_grant_warned` + warning in `request_time_advance`.
-- `src/scenarios/Adelaide_test.yaml`: 1 line.
-- Docs: `KNOWN_ISSUES.md`, plan, `synchronization.md`, `federate.md`, `synchronization_causality_plan.md`.
-- Tests as above.
+- `src/core/orchestration/sync_planner.py`: `self._converted`; `_plan_parallel`; branch in `_scenario_setup_timing_vars`; `scheme`/counts in `_build_execution_plan`; parallel branch in `write_execution_plan`.
+- `src/utils/config_dataclasses.py`: 1 field.
+- Scenarios + tests as above; docs as above (incl. the new changes report).
 
 ## What worked
-- Perf (WITHOUT tracemalloc, 4 alternated pairs HEAD `git archive` / working tree): planner n=3000 ≈0.10–0.12 s both; `request_time_advance` ≈3.7 µs both; maxrss ≈180 MB both. Script: scratchpad `perf_s4.py`.
-- Corpus scan (scratchpad `scan_unres.py`): only `Adelaide_test` had an unresolved target; no scenario has a non-multiple `real_period`.
+- HELICS at equal time never delivers the same-instant value → delay 1 tick for free (probe: every edge 1 tick; slow→fast zero-order hold 1..15 s).
+- Multi-rate difference (documented): fast→slow `next_step` is 1 s in parallel but 15 s (staged) in sequential.
 
 ## What did not work / notes
-- A federation-qualified target is NOT a valid fix for an ambiguous name (`federation.md:134`: HELICS gets the string unchanged; publication keys are global) — hence the "rename one" message.
-- `Ritocchi finali` untouched; S4 makes nothing in it stale. Not rebuilt: graphify (docs changed in S2–S4).
+- Hacked scenario with `wait_for_current_time_update: true`: HELICS `[-101]` deadlock with several federates → refused under parallel.
+- Skipping the S2 corpus test by scenario *name* was rejected by the author; skipping by rule was approved.
+- graph `detect_changes` reports "test gaps" for `SyncPlanner` etc. (coverage "none"): graph artifact, the planner is covered by the `test_sync_planner_s*` files via `sm_harness`.
 - Never run the regression suite and pytest/`run_scenario` together (`_regr_*.yaml`).
+- Name collision: `parallel_execution` (parallel model execution) is unrelated to `scheme: parallel`.
 
 ## Open / next steps
-1. Author: review, commit S4, and give the go-ahead for the full regression suite (S4 gate).
-2. Next phase: S5 (`scheme: sequential | parallel`), plan section `### S5`.
-3. Residual known issues: §17 (legacy `auto_offset` keys, S8), §21 (recursive Tarjan), `_reaches` O(n) per `next_step` arc.
+1. Author: review and commit S5.
+2. Plan "Rischi e punti aperti": the two stale bullets were struck through and updated (author's request). "Ritocchi finali" re-read: nothing made stale by S5.
+3. Next phase: S6 (`RL_Federate`); it must decide how RL works under `scheme: parallel` (KNOWN_ISSUES §22) — the "RL first" rule does not apply there.
+4. Residual: §17 (legacy `auto_offset` keys, S8), §21 (recursive Tarjan), `_reaches` O(n) per `next_step` arc, graphify docs graph not updated (docs changed in S2–S5).

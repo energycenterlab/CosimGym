@@ -190,3 +190,9 @@ machines). Fix: probe the whole block and keep the sockets open until the broker
 (e.g. `benchmark_scale_*`) are not affected. Not scheduled: iterative Tarjan is a small fix, to add to a phase of
 `docs/changes_reports/synchronization_semantics_plan.md` if a deep scenario appears. Related: `_cycle_order` rescans are
 O(|SCC|²), fine for SCCs of a few federates.
+
+## 22. `scheme: parallel` is refused for scenarios with RL federates  (LOW)
+
+`SyncPlanner._plan_parallel` raises for any `type: rl` federate: under `parallel` action and observations both arrive one
+tick late and the `RL_Federate` ordering (`use_staged_next_step`, action published before `request_time_advance`) has not
+been re-checked. To be lifted in S6 of `docs/changes_reports/synchronization_semantics_plan.md`.

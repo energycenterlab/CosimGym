@@ -40,6 +40,14 @@ REPORT_ONLY = [
 ]
 
 
+# S5 (`sync_parallel_probe`, scheme: parallel): every edge is next_step with the natural HELICS delay of 1 tick, so
+# each 1 s edge measures exactly 1 s. Multi-rate: fast->slow sees the last value before the tick (1 s), slow->fast
+# is zero-order hold (1..15 s). (Sequential next_step fast->slow is 15 s: there the federate stages one more tick.)
+EXPECTED_PARALLEL = {('p_b', 'in_1'): {1.0}, ('p_b', 'in_2'): {1.0}, ('p_x', 'in_1'): {1.0}, ('p_y', 'in_1'): {1.0},
+                     ('p_z', 'in_1'): {1.0}, ('p_slow2', 'in_1'): {1.0}, ('p_slow2', 'in_2'): {1.0},
+                     ('p_e1', 'in_1'): {1.0}, ('p_e1', 'in_2'): {1.0}, ('p_e2', 'in_1'): {1.0}}
+
+
 def latest_results_dir(scenario='sync_delay_probe', root=None):
     root = Path(root) if root else Path(__file__).resolve().parents[1] / 'results'
     return sorted((root / scenario).iterdir())[-1]
@@ -88,6 +96,21 @@ def check_probe_results(results_dir):
     return (not bad), "; ".join(bad)
 
 
+def check_parallel_probe_results(results_dir):
+    """(ok, info) for `sync_parallel_probe`: every edge has the natural delay of one tick (see EXPECTED_PARALLEL)."""
+    try:
+        measured = measure_delays(results_dir)
+    except Exception as e:
+        return False, f"probe results unreadable: {type(e).__name__}: {e}"
+    bad = [f"{fed}.{var}: delay {sorted(set(measured.get((fed, var), {}))) or 'none'} s, expected {sorted(want)} s"
+           for (fed, var), want in EXPECTED_PARALLEL.items() if set(measured.get((fed, var), {})) != want]
+    for var in ('in_1', 'in_2'):  # slow->fast: zero-order hold, never 0 and never more than a slow tick
+        d = measured.get(('p_fast1', var), {})
+        if not d or min(d) < 1 or max(d) > 15:
+            bad.append(f"p_fast1.{var}: delays {sorted(d)}, expected within 1..15 s")
+    return (not bad), "; ".join(bad)
+
+
 # ----------------------------------------------------------------------------- pytest (synthetic)
 
 def _write_probe(tmp_path, delays):
@@ -109,6 +132,12 @@ def test_check_flags_double_delay_on_feedback_edge(tmp_path):
     _write_probe(tmp_path, 2.0)
     ok, info = check_probe_results(tmp_path)
     assert not ok and 'c next_step backward p_x.in_1: delay [2.0] s, expected [1.0] s' in info
+
+
+def test_parallel_check_flags_a_same_instant_delivery(tmp_path):
+    _write_probe(tmp_path, 0.0)  # p_x.in_1 with delay 0 would mean HELICS delivered the value of the same instant
+    ok, info = check_parallel_probe_results(tmp_path)
+    assert not ok and 'p_x.in_1: delay [0.0] s, expected [1.0] s' in info
 
 
 def test_check_fails_on_missing_results(tmp_path):

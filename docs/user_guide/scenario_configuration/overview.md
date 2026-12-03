@@ -28,6 +28,7 @@ memory_config:                       # required — controls result storage
   attrs: "all"                       # or a list of variable names
 
 synchronization:                     # optional — time-offset and startup sync settings
+  scheme: sequential                 # sequential | parallel (see synchronization.md)
   auto_offset:
     offset_step: 0.1
 

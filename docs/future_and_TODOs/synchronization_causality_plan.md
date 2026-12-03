@@ -58,4 +58,4 @@ idea: `post_action` observations should be on edges the planner orders after the
 - Unsupported multi-rate case of the plan: a `next_step` edge that must use staging while the producer is faster than
   the consumer is refused at planning time (the right value is overwritten before it is read). Possible fix: a
   per-input history buffer fed by HELICS update times, or a message endpoint instead of a value input.
-- Cost of `scheme: sequential` vs `parallel` on large graphs: measure with `scripts/scaling_study/` once S5 is done.
+- Cost of `scheme: sequential` vs `parallel` on large graphs: S5 measured `benchmark_scale_local` (no difference within noise, ~29-32 s); a real scaling run with `scripts/scaling_study/` is still open.
