@@ -60,10 +60,10 @@ class TestTargets:
         assert r('f1', 'nobody.0/v') is None
         assert r('f1', '') is None
 
-    def test_unresolved_target_is_silently_dropped(self):  # KNOWN_ISSUES §17
+    def test_unresolved_target_raises_F66(self):  # S4: was silently dropped 
         cfg = scenario({'f1': {'a': {'subscribes': [sub('in_1', 'ghost.0/t_sim')]}}})
-        _, adj, _, edges = planner(cfg)._build_federate_dependency_graph()
-        assert edges == {} and adj == {('f1', 'a'): set()}
+        with pytest.raises(ValueError, match='ghost'):
+            planner(cfg)._build_federate_dependency_graph()
 
     def test_self_edge_ignored_and_graph_edges(self):
         cfg = scenario({'f1': {'a': {'subscribes': [sub('in_1', 'a.0/t_sim')]},
@@ -158,10 +158,10 @@ class TestTimingVars:
         assert (t['a'].time_delta, t['b'].time_delta) == (1.0, 3.0)
         assert t['a'].start_time == '2024-01-01T00:00:00'
 
-    def test_non_divisor_period_is_truncated_F26(self):
+    def test_non_divisor_period_raises_F26(self):  # S4: was int(90/60) = 1, silently wrong
         cfg = scenario({'f1': {'a': {'real_period': 60}, 'b': {'real_period': 90}}}, horizon_s=7200)
-        planner(cfg)._scenario_setup_timing_vars()
-        assert timing(cfg)['b'].time_period == 1  # int(90/60): silently wrong, no error (F-26)
+        with pytest.raises(ValueError, match='f1.b'):
+            planner(cfg)._scenario_setup_timing_vars()
 
     def test_startup_sync_default_copied_unless_explicit(self):
         cfg = scenario(chain(), synchronization={'default_startup_sync': {'missing_inputs_policy': 'error'}})

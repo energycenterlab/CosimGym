@@ -193,8 +193,18 @@ class SyncPlanner:
             name_lookup.setdefault(node[1], []).append(node)
         return nodes, name_lookup
 
+    @staticmethod
+    def _why_unresolved(target, name_lookup):
+        matches = name_lookup.get(str(target).split('/')[0].split('.')[0], [])
+        if len(matches) > 1:
+            return "ambiguous: federates " + ", ".join(f"{f}.{n}" for f, n in sorted(matches)) + "; publication keys are global, so federate names must be unique across federations: rename one"
+        return "no federate with that name"
+
     def _subscription_arcs(self, nodes, name_lookup):
-        """Yield (sub, producer, consumer, causality) per resolvable target, in YAML order (deterministic)."""
+        """Yield (sub, producer, consumer, causality) per resolvable target, in YAML order (deterministic).
+
+        Raises ValueError (after the last arc) listing every target that resolves to no federate or to several."""
+        unresolved = []
         for federation_name, federation_conf in self.config.federations.items():
             for federate_name, federate_conf in federation_conf.federate_configs.items():
                 consumer = (federation_name, federate_name)
@@ -202,8 +212,15 @@ class SyncPlanner:
                     causality = self._normalize_subscription_causality(getattr(sub, "causality", None))
                     for target in self._flatten_targets(sub.targets):
                         producer = self._resolve_target_federate_node(federation_name, target, nodes, name_lookup)
-                        if producer is not None and producer != consumer:
+                        if producer is None:
+                            unresolved.append((consumer, sub.key, target))
+                        elif producer != consumer:
                             yield sub, producer, consumer, causality
+        if unresolved:  # raised once the whole YAML was walked, so every bad target is listed
+            lines = [f"  - {c[0]}.{c[1]}: subscription '{key}' -> '{t}' ({self._why_unresolved(t, name_lookup)})"
+                     for c, key, t in unresolved]
+            raise ValueError("Subscription targets that do not resolve to a federate (targets are "
+                             "'<federate_name>.<instance>/<key>'):\n" + "\n".join(lines))
 
     def _build_federate_dependency_graph(self, include_next_step=True, arcs=None):
         nodes, name_lookup = self._federate_nodes()
@@ -637,6 +654,12 @@ class SyncPlanner:
         # Calculate total duration and number of steps
         freq_list = [fed.timing_configs.real_period for federation in self.config.federations.values() for _, fed in federation.federate_configs.items()]
         self.min_real_period = min(freq_list) if freq_list else 60 # default to 60s if not specified but should be specified
+        bad = [f"{fn}.{n} (real_period={fed.timing_configs.real_period}s)"
+               for fn, federation in self.config.federations.items() for n, fed in federation.federate_configs.items()
+               if fed.timing_configs.real_period % self.min_real_period]
+        if bad:
+            raise ValueError(f"real_period must be a multiple of the smallest real_period ({self.min_real_period}s) so that "
+                             f"every federate steps a whole number of ticks; not a multiple: {', '.join(bad)}.")
 
         # Apply synchronization defaults/policies before final timing assignment.
         self._apply_startup_sync_defaults()
@@ -650,7 +673,6 @@ class SyncPlanner:
             for _, federate in federation.federate_configs.items():
                 federate.timing_configs.start_time = self.start_time.isoformat()
                 federate.timing_configs.end_time = self.end_time.isoformat()
-                # TODO: converting to int will only accept model frequency that are divisors of the minimum real period, we should add some error handling for this
                 federate.timing_configs.time_period = int(federate.timing_configs.real_period / self.min_real_period) # convert minutes to seconds
                 if federate.timing_configs.time_delta is None:
                     federate.timing_configs.time_delta = float(federate.timing_configs.time_period)

@@ -107,7 +107,7 @@ All HELICS federate flags. All default to `false` except `terminate_on_error` wh
 flags:
   terminate_on_error: true         # kill federate on any HELICS error (recommended)
   wait_for_current_time_update: true  # wait for all publishers at current tick before stepping
-  uninterruptible: false           # prevent HELICS from interrupting at non-requested times
+  uninterruptible: false           # prevent HELICS from interrupting at non-requested times (an early grant logs one warning: ts/date_time still advance one step)
   observer: false                  # receive-only federate (no publications)
   source_only: false               # publish-only federate (no subscriptions)
   only_update_on_change: false     # only update subscription value when it changes

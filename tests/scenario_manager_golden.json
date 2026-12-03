@@ -52,7 +52,7 @@
       "key": "T_indoor",
       "targets": {
        "0": [
-        "building_fmu.0/Indoor Temp."
+        "my_fmu_federate.0/Indoor Temp."
        ]
       }
      }

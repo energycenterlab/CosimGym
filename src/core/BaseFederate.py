@@ -669,6 +669,8 @@ class BaseFederate():
                 json.dump(partition, f, default=str)
             self.logger.info(f"Storage data ({mode_key}) saved to {file_path}")
     
+    _early_grant_warned = False
+
     def request_time_advance(self):
         '''
         Request time advance from HELICS and update time_granted. Thought to be overridenn for special federates that request time in different fashions
@@ -677,6 +679,10 @@ class BaseFederate():
         self.ts += 1 
         self.logger.debug(f"Requesting time advance to {time_request} (current granted time: {self.time_granted})")
         time_granted = h.helicsFederateRequestTime(self.federate, time_request)
+        if time_granted < time_request - 1e-9 and not self._early_grant_warned:  # later than requested is normal (first grant = offset)
+            self._early_grant_warned = True
+            self.logger.warning(f"HELICS granted time {time_granted} before the requested {time_request}: ts/date_time advance one step "
+                                f"anyway and may drift from HELICS time. Set flags.uninterruptible: true if this federate must only step on its own period.")
         self.date_time = self.date_time + timedelta(seconds=self.real_period)
         self.time_granted = time_granted
         self.logger.info(f'-------------------- Step {self.ts} of {self.stop_time} in MODE: {self.mode} -------------------------')

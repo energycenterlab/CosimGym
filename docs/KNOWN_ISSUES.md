@@ -36,7 +36,7 @@ file's docstring calls it a template. Blocks `simple_test_rlagent` (its only use
 - **Fix:** finish the skeleton or drop the model and its scenario.
 - **Workaround:** use `rl_simple_SACsb3`, `rl_simple_DQN` or `rl_simple_rllib`.
 
-## 4. `Adelaide_test` — missing MinIO object and dangling subscription  (LOW)
+## 4. `Adelaide_test` — missing MinIO object  (LOW)
 
 `my_fmu_federate` fails with `minio ... NoSuchKey` for
 `fmus/adelaide_test/1.0.0/PCMA_1_0_control_2022.fmu`. The `.fmu` exists on disk at
@@ -44,10 +44,6 @@ file's docstring calls it a template. Blocks `simple_test_rlagent` (its only use
 uploaded to the local MinIO `fmus` bucket.
 
 - **Fix:** upload it to the bucket, or fix the `catalog.yaml` reference.
-- **Also (scenario YAML):** `pid_federate` subscribes `building_fmu.0/Indoor Temp.`, but no federate is named
-  `building_fmu` (the FMU federate is `my_fmu_federate`; topics are `<federate>.<i>/<key>`). The PID never gets
-  its input and the PID↔FMU loop is invisible to the causality checks (§17). Fix in S4 of
-  `docs/changes_reports/synchronization_semantics_plan.md`.
 
 ## 5. Model reset & horizon restart — remaining defects  (MEDIUM)
 
@@ -164,20 +160,14 @@ The hostname/IPv6 theory recorded earlier was wrong (a shim giving `127.0.0.1` d
 - Key patterns (`*`) need one extra EnergyPlus run per IDF (cached); meters and globals are not expanded.
 - BaseModel logs a "not defined in catalog, Not initialized" warning per `eplus_io` name (cosmetic).
 
-## 17. Synchronization config errors pass silently  (LOW)
+## 17. Legacy `auto_offset` keys are ignored silently  (LOW)
 
-- `time_period = int(real_period / min_real_period)` truncates when periods are not integer multiples (e.g. 900 and
-  400 → step of 800 s while `date_time` advances 900 s), with no warning (`ScenarioManager._scenario_setup_timing_vars`).
-- A subscription target that does not resolve to a federate is dropped from the dependency graph without a message
-  (`_build_federate_dependency_graph`): no ordering, no cycle detection for that link (live case: §4).
-- `BaseFederate.request_time_advance` never checks the granted time against the requested one; with
-  `uninterruptible: false` (default) an early grant would desynchronize `ts`/`date_time` from HELICS (hypothesis, not
-  reproduced).
-- Legacy keys `synchronization.auto_offset.enabled` / `override_existing_offsets` are ignored without a message (S3 removed
-  them): `enabled: false` with no offsets now gives automatic offsets (was all 0.0), `override_existing_offsets: true`
-  with every offset declared now keeps them (was automatic). No scenario in `src/scenarios/` is affected; the two scale
-  generators still write them (fix in S8, with the other legacy keys).
-- **Fix:** S4 of `docs/changes_reports/synchronization_semantics_plan.md` (errors instead of silent fallbacks).
+`synchronization.auto_offset.enabled` / `override_existing_offsets` are ignored without a message (S3 removed them):
+`enabled: false` with no offsets now gives automatic offsets (was all 0.0), `override_existing_offsets: true` with
+every offset declared now keeps them (was automatic). No scenario in `src/scenarios/` is affected; the two scale
+generators still write them.
+
+- **Fix:** S8 of `docs/changes_reports/synchronization_semantics_plan.md` (migration of the schema and the scenarios).
 
 ## 19. Redis keys of a run killed with SIGKILL are never deleted  (LOW)
 

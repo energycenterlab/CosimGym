@@ -74,7 +74,7 @@ federations:
               type: "double"
               units: "°C"
               targets:
-                '0': [building_fmu.0/Indoor Temp.]
+                '0': [my_fmu_federate.0/Indoor Temp.]
               causality: "next_step"
           publishes:
             - key: "modulation"

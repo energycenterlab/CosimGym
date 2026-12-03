@@ -25,6 +25,11 @@ This is the primary mechanism for correct ordering. It runs **before any federat
 
 `_build_federate_dependency_graph()` reads every federate's `subscribes` list and constructs a directed graph where an edge `A → B` means "B subscribes to A's output". Before this, every subscription's causality is resolved once (explicit `causality` > `synchronization.default_subscription_causality` > `same_step`) and written back into the config (`causality`, plus `causality_origin: declared|default`). The `same_step` arcs form the ordering constraints; each `next_step` arc then adds one more constraint (see *Handling feedback loops*).
 
+Two checks run here and raise a `ValueError` at launch (a silent fallback would hide the link from every later check):
+
+- **Every subscription target must resolve to exactly one federate.** A target such as `building_fmu.0/Indoor Temp.` when no federate is named `building_fmu` (targets are `<federate_name>.<instance>/<key>`), or a federate name shared by several federations (publication keys are global, so rename one), is reported with the consumer, the subscription key and the reason (`no federate with that name` / `ambiguous`). Every offending target is listed in one message.
+- **Every `real_period` must be a multiple of the smallest one** in the scenario (e.g. 60 s and 900 s are fine, 400 s and 900 s are not): each federate must take a whole number of ticks per step. The error lists the federates that are not.
+
 **Step 2 — Detect Strongly Connected Components (Tarjan's algorithm)**
 
 `_compute_sccs()` finds groups of federates with mutual `same_step` dependencies. A group of more than one node is an algebraic loop that cannot be resolved by offsets. What happens next is set by `synchronization.cycles` (see *Handling feedback loops*): `auto_break` (default) turns the arcs that close the loop into `next_step`, `error` raises a `RuntimeError` at launch describing the cycle.

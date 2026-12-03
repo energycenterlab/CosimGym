@@ -32,7 +32,8 @@ Requirements found while planning (2026-11-30):
 ## 2. Event-driven execution (`timing.mode: event`)
 
 Federates woken by input updates instead of a fixed period (HELICS: request a far time and get granted early on input
-change; `uninterruptible: false`). Prerequisite: F-69 fixed (S4 of the plan), since `ts` and `date_time` currently
+change; `uninterruptible: false`). Prerequisite: `ts` and `date_time` must follow the granted time (S4 of the plan only added a one-off warning when
+HELICS grants earlier than requested; a probe over six scenarios never saw an early grant), since they currently
 assume a fixed step. Needs a definition of what `real_period`, storage rows and resets mean for an event federate.
 
 ## 3. Direct-feedthrough metadata in the catalog
