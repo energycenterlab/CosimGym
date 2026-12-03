@@ -255,7 +255,7 @@ class TestExecutionPlan:
 # ------------------------------------------------------------------ corpus: heuristic == hand-written next_step
 
 # Over-specified: both arcs of a loop are hand-written next_step, so one broken arc is enough for the heuristic.
-SKIP = {'bui0_heatingpower_DQN', 'sync_delay_probe', 'sync_autobreak_test', 'combo_autobreak_multifed'}  # probe: p_e1/p_e2 mutual next_step on purpose (S0 case e); the other two have no hand-written next_step by design
+SKIP = {'bui0_heatingpower_DQN', 'sync_delay_probe', 'sync_autobreak_test', 'sync_manual_offsets_test', 'combo_autobreak_multifed'}  # probe: p_e1/p_e2 mutual next_step on purpose (S0 case e); the other two have no hand-written next_step by design
 NAMES = sorted(p.stem for p in (ROOT / 'src' / 'scenarios').glob('*.yaml')
                if not p.stem.startswith('_regr_') and p.stem not in SKIP and p.stat().st_size <= 5_000_000)
 

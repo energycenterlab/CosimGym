@@ -57,13 +57,29 @@ One safety guard applies: if `offset_step × max_stage ≥ 1.0`, the offsets wou
 ```yaml
 synchronization:
   auto_offset:
-    enabled: true              # default: true
     offset_step: 0.1           # fractional HELICS time units per dependency stage
-    override_existing_offsets: false  # if true, overwrites explicit time_offset values in federate configs
   cycles: auto_break                 # auto_break (default): break same_step cycles, WARNING per arc | error: raise RuntimeError
 ```
 
-To disable auto-offset and manage offsets manually, set `enabled: false` and specify `time_offset` directly in each federate's `timing_configs`.
+The former keys `auto_offset.enabled` and `auto_offset.override_existing_offsets` no longer exist; old YAMLs that still carry them load, but the keys are ignored (remove them).
+
+### Manual offsets (expert mode, "all or none")
+
+Declare `timing_configs.time_offset` to choose the execution order yourself. The rule is applied per **connected group**: the federates linked by any subscription (`same_step` or `next_step`, inside or across federations, RL included).
+
+| Group | Result |
+|---|---|
+| every federate declares `time_offset` | **manual**: offsets kept as written, `time_offset_source: manual`, validated (below) |
+| none declares it | **automatic** (above) |
+| only some declare it | one WARNING listing the federates; **all** offsets of the group are replaced by automatic ones (`time_offset_source: auto`) |
+| a federate with no subscription link at all | judged alone: keeps its declared offset |
+
+Validation of a manual group, per subscription:
+- `same_step` needs the producer strictly first (`offset_producer < offset_consumer`). Otherwise the run stops with a `RuntimeError` listing every violating arc, even with `cycles: auto_break` (it is not a cycle you can break, it is a wrong order).
+- `next_step` is valid at any offsets. At equal offsets HELICS already gives delay 1 and the arc is not staged.
+- In a manual `same_step` cycle `cycles: auto_break` breaks the arcs that go against the offsets (`offset_producer >= offset_consumer`, `causality_origin: auto_break`), not the arc the heuristic would choose; `cycles: error` raises and suggests that arc.
+
+See `src/scenarios/sync_manual_offsets_test.yaml`.
 
 ---
 

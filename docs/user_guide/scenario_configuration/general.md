@@ -18,9 +18,7 @@ memory_config:
 
 synchronization:
   auto_offset:
-    enabled: true
     offset_step: 0.1
-    override_existing_offsets: false
   cycles: auto_break
 
 reinforcement_learning_config: ...   # omit for plain co-simulation
@@ -102,16 +100,14 @@ This `memory_config` is automatically propagated to every federate that does not
 
 ### `synchronization`
 - **Required:** no
-- **Default:** all sub-fields use their defaults (auto_offset enabled, startup_sync enabled)
+- **Default:** all sub-fields use their defaults (automatic time offsets, startup_sync enabled)
 
 Controls time-offset computation and startup input validation. See [Synchronization](synchronization.md) for full documentation.
 
 ```yaml
 synchronization:
   auto_offset:
-    enabled: true
     offset_step: 0.1
-    override_existing_offsets: false
   default_startup_sync:
     enabled: true
     missing_inputs_policy: "warn"

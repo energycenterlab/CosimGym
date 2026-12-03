@@ -173,6 +173,10 @@ The hostname/IPv6 theory recorded earlier was wrong (a shim giving `127.0.0.1` d
 - `BaseFederate.request_time_advance` never checks the granted time against the requested one; with
   `uninterruptible: false` (default) an early grant would desynchronize `ts`/`date_time` from HELICS (hypothesis, not
   reproduced).
+- Legacy keys `synchronization.auto_offset.enabled` / `override_existing_offsets` are ignored without a message (S3 removed
+  them): `enabled: false` with no offsets now gives automatic offsets (was all 0.0), `override_existing_offsets: true`
+  with every offset declared now keeps them (was automatic). No scenario in `src/scenarios/` is affected; the two scale
+  generators still write them (fix in S8, with the other legacy keys).
 - **Fix:** S4 of `docs/changes_reports/synchronization_semantics_plan.md` (errors instead of silent fallbacks).
 
 ## 19. Redis keys of a run killed with SIGKILL are never deleted  (LOW)

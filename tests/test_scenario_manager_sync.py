@@ -133,18 +133,14 @@ class TestAutoOffsets:
     def test_in_cycle_order_is_deterministic(self):
         assert offsets(self.apply(cycle('next_step'))) == {'x': 0.0, 'y': 0.1, 'z': 0.2}
 
-    def test_explicit_offset_kept_unless_override(self):
+    def test_single_explicit_offset_makes_the_group_mixed_so_all_automatic(self):  # S3 all-or-none
         spec = chain()
         spec['f1']['b']['time_offset'] = 0.5
-        assert offsets(self.apply(spec))['b'] == 0.5
-        assert offsets(self.apply(spec, auto_offset={'override_existing_offsets': True}))['b'] == 0.1
+        assert offsets(self.apply(spec)) == {'a': 0.0, 'b': 0.1, 'c': 0.2}
 
     def test_step_clamped_below_one_second(self):
         # 3 stages (max_stage 2) * 0.6 >= 1.0 -> step = 0.9 / 2
         assert offsets(self.apply(chain(), auto_offset={'offset_step': 0.6})) == {'a': 0.0, 'b': 0.45, 'c': 0.9}
-
-    def test_disabled(self):
-        assert offsets(self.apply(chain(), auto_offset={'enabled': False})) == {'a': 0.0, 'b': 0.0, 'c': 0.0}
 
 
 # ------------------------------------------------------------------ timing vars, startup sync

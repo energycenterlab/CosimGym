@@ -50,6 +50,7 @@ SCENARIOS = [
     ("BASE scale",             "benchmark_scale_local"),
     ("SYNC delay probe",       "sync_delay_probe"),
     ("SYNC auto_break",        "sync_autobreak_test"),
+    ("SYNC manual offsets",    "sync_manual_offsets_test"),
     ("MULTIFED (hierarchy)",   "simple_test_multifederations"),
     ("DIST remote-ssh",        "distributed_demo"),
     ("PARALLEL model exec",    "benchmark_parallel_par"),
@@ -112,6 +113,7 @@ POST_CHECK = {"sync_delay_probe": "check_probe_results"}
 # S2: every run writes logs/<scenario>/<ts>/execution_plan.json; these must also record the cycle arc auto_break broke.
 EXPECT_BROKEN = {
     "sync_autobreak_test":      ("federation_1.building_federate", "federation_1.pid_federate"),
+    "sync_manual_offsets_test": ("federation_1.building_federate", "federation_1.pid_federate"),
     "combo_autobreak_multifed": ("federation_2.p_c", "federation_1.p_a"),
 }
 

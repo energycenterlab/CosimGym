@@ -85,6 +85,7 @@ class SyncPlanner:
         self._cycles = []  # one record per broken SCC, for the execution plan
         self._warnings = []
         self._offset_step = None
+        self._manual = None  # nodes whose component declares every time_offset (S3); None = not classified yet
 
     def _warn(self, message):
         self.logger.warning(message)
@@ -258,18 +259,49 @@ class SyncPlanner:
                 order[c].add(p)
         return order
 
+    def _classify_components(self, arcs):
+        """S3, all or none: a weakly connected component (all arcs, any federation) whose federates ALL declare
+        ``time_offset`` is manual (offsets kept and validated); a partly declared one gets a WARNING and automatic
+        offsets for every member. Cached; returns the set of manual nodes."""
+        if self._manual is not None:
+            return self._manual
+        explicit = {(fn, n): f.timing_configs.time_offset_explicit for fn, n, f in self._iter_federates()}
+        parent = {n: n for n in explicit}
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for _, p, c, _ in arcs:
+            parent[find(p)] = find(c)
+        groups = {}
+        for node in explicit:  # YAML order
+            groups.setdefault(find(node), []).append(node)
+        self._manual = set()
+        for members in groups.values():
+            declared = [m for m in members if explicit[m]]
+            if len(declared) == len(members):
+                self._manual.update(members)
+            elif declared:
+                self._warn(
+                    f"time_offset is declared by {[m[1] for m in declared]} but not by "
+                    f"{[m[1] for m in members if not explicit[m]]}, which are connected: manual offsets need all or "
+                    f"none in a connected group, so automatic offsets are used for the whole group.")
+        return self._manual
+
     def _assign_mechanisms(self, arcs):
-        """Step 6: derive staged/not-staged per subscription from the final offsets (auto or manual alike)."""
+        """Step 6: derive staged/not-staged per subscription from the final offsets (auto or manual alike).
+        A same_step arc whose producer does not run strictly first is an error (manual offsets) or a planner bug."""
         timing = {(fn, n): f.timing_configs for fn, n, f in self._iter_federates()}
-        warned = set()
+        warned, violations = set(), []
         for sub, p, c, causality in arcs:
             off_p, off_c = timing[p].time_offset or 0.0, timing[c].time_offset or 0.0
             if causality == "same_step":
-                if off_p >= off_c and (p, c, 's') not in warned:
-                    warned.add((p, c, 's'))
-                    self._warn(
-                        f"same_step subscription {p[1]}->{c[1]} needs {p[1]} to run first but the offsets are "
-                        f"{off_p} >= {off_c}: the value arrives one tick late.")
+                if off_p >= off_c and (p, c) not in warned:
+                    warned.add((p, c))
+                    violations.append(f"{p[1]}->{c[1]} ({sub.key}): {off_p} >= {off_c}")
                 continue
             if off_p < off_c:  # producer runs first: HELICS gives tick k, the federate must hold it one tick
                 sub.staged = True
@@ -279,6 +311,11 @@ class SyncPlanner:
                         f"next_step subscription {p[1]}->{c[1]} is staged but {p[1]} is faster "
                         f"(real_period {timing[p].real_period}s < {timing[c].real_period}s): "
                         f"{c[1]} sees the value of its own tick, not the last one before it.")
+        if violations:
+            raise RuntimeError(
+                "same_step subscriptions need the producer to run strictly before the consumer, but the offsets "
+                f"say otherwise (producer->consumer: offsets): {'; '.join(violations)}. Fix the time_offset values, "
+                "mark the subscription next_step, or drop time_offset from the whole connected group to get automatic offsets.")
 
     def _is_rl(self, node):
         return getattr(self.config.federations[node[0]].federate_configs[node[1]], 'type', None) == 'rl'
@@ -335,6 +372,7 @@ class SyncPlanner:
         if arcs is None:
             arcs = list(self._subscription_arcs(nodes, name_lookup))
         self._cycles = []
+        manual = self._classify_components(arcs)
         _, adjacency, _, _ = self._build_federate_dependency_graph(include_next_step=False, arcs=arcs)
         sccs = [comp for comp in self._compute_sccs(nodes, adjacency) if len(comp) > 1]
         if not sccs:
@@ -360,10 +398,16 @@ class SyncPlanner:
                 external[i][c] = external[i].get(c, 0) + 1
 
         broken, found = set(), []
+        offset = {(fn, n): f.timing_configs.time_offset or 0.0 for fn, n, f in self._iter_federates()}
         for i, comp in enumerate(sccs):
-            order, choices, table = self._cycle_order(comp, weight[i], external[i], key)
-            pos = {v: k for k, v in enumerate(order)}
-            closing = {pc for pc in weight[i] if pos[pc[0]] > pos[pc[1]]}
+            if comp[0] in manual:  # S3: the manual order wins; an arc that cannot run producer-first closes the cycle
+                order = sorted(comp, key=lambda v: (offset[v], key(v)))
+                choices, table = [{'node': _name(v), 'reason': 'manual-offset'} for v in order], []
+                closing = {pc for pc in weight[i] if offset[pc[0]] >= offset[pc[1]]}
+            else:
+                order, choices, table = self._cycle_order(comp, weight[i], external[i], key)
+                pos = {v: k for k, v in enumerate(order)}
+                closing = {pc for pc in weight[i] if pos[pc[0]] > pos[pc[1]]}
             broken |= closing
             found.append((order, choices, table, closing))
 
@@ -480,19 +524,12 @@ class SyncPlanner:
         return sccs
 
     def _apply_auto_time_offsets(self, arcs=None):
-        sync_cfg = self.config.synchronization.auto_offset if self.config.synchronization else None
         nodes, name_lookup = self._federate_nodes()
         if not nodes:
             return
         if arcs is None:
             arcs = list(self._subscription_arcs(nodes, name_lookup))  # resolved once, shared by the three passes
-        if not sync_cfg or not sync_cfg.enabled:
-            self.logger.info("Auto time-offset sequencing disabled by scenario synchronization policy.")
-            for _, _, f in self._iter_federates():
-                if f.timing_configs.time_offset_explicit:
-                    f.timing_configs.time_offset_source = 'manual'
-            self._assign_mechanisms(arcs)
-            return
+        manual = self._classify_components(arcs)
 
         _, same_adjacency, _, _ = self._build_federate_dependency_graph(include_next_step=False, arcs=arcs)
         adjacency = self._order_graph(arcs, same_adjacency)
@@ -560,8 +597,8 @@ class SyncPlanner:
             for idx, node in enumerate(ordered_nodes):
                 node_stage[node] = base_stage + idx
 
-        max_stage = max(node_stage.values()) if node_stage else 0
-        offset_step = sync_cfg.offset_step
+        max_stage = max((st for n, st in node_stage.items() if n not in manual), default=0)  # manual offsets do not count
+        offset_step = self.config.synchronization.auto_offset.offset_step
         if max_stage > 0 and offset_step * max_stage >= 1.0:
             adjusted = 0.9 / max_stage
             self._warn(
@@ -573,16 +610,15 @@ class SyncPlanner:
         applied_offsets = {}
         for federation_name, federate_name, federate_conf in self._iter_federates():
             node = (federation_name, federate_name)
-            stage = node_stage.get(node, 0)
             old_offset = federate_conf.timing_configs.time_offset
-            has_explicit = federate_conf.timing_configs.time_offset_explicit
-            federate_conf.timing_configs.stage = stage
 
-            if has_explicit and not sync_cfg.override_existing_offsets:
+            if node in manual:
                 federate_conf.timing_configs.time_offset_source = 'manual'
                 applied_offsets[node] = old_offset
                 continue
 
+            stage = node_stage.get(node, 0)
+            federate_conf.timing_configs.stage = stage
             new_offset = round(stage * offset_step, 10)
             federate_conf.timing_configs.time_offset = new_offset
             federate_conf.timing_configs.time_offset_source = 'auto'
@@ -605,6 +641,7 @@ class SyncPlanner:
         # Apply synchronization defaults/policies before final timing assignment.
         self._apply_startup_sync_defaults()
         self._resolve_causalities()
+        self._manual = None
         arcs = self._validate_causality_cycles()
         self._apply_auto_time_offsets(arcs)
 

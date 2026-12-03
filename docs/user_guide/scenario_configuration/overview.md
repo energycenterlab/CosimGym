@@ -29,7 +29,7 @@ memory_config:                       # required — controls result storage
 
 synchronization:                     # optional — time-offset and startup sync settings
   auto_offset:
-    enabled: true
+    offset_step: 0.1
 
 deployment: ...                      # optional — machines for remote federates (see Distributed Deployment)
 

@@ -80,7 +80,7 @@ federate_configs:
 ```yaml
 timing_configs:
   real_period: 60        # required — real-world seconds per federate step
-  time_offset: 0.0       # optional — fractional HELICS units; set by auto_offset if enabled
+  time_offset: 0.0       # optional — fractional HELICS units; all-or-none per connected group, otherwise automatic
   timeout: 30            # optional — max seconds to wait for HELICS grant (default: 30)
   int_max_iterations: 10000  # optional — max HELICS iterations per step (default: 10000)
   rt_lag: 1.0            # optional — realtime lag tolerance (seconds); requires flags.realtime: true
@@ -90,7 +90,7 @@ timing_configs:
 | Field | Required | Default | Meaning |
 |---|---|---|---|
 | `real_period` | **yes** | — | Seconds of real-world simulation time per step. The only required timing field. |
-| `time_offset` | no | `0.0` | Fractional HELICS time units added to this federate's requests. Computed automatically by `auto_offset` unless you set it manually. |
+| `time_offset` | no | `0.0` | Fractional HELICS time units added to this federate's requests. Computed automatically unless **every** federate of the connected group sets it (all or none, see [Synchronization](synchronization.md#manual-offsets-expert-mode-all-or-none)). |
 | `timeout` | no | `30` | Seconds before a HELICS time-grant request is considered failed. |
 | `int_max_iterations` | no | `10000` | Max HELICS iteration count per time step. |
 | `rt_lag` / `rt_lead` | no | `null` | Tunable wall-clock pacing tolerance (HELICS `time_rt_lag`/`time_rt_lead`), only applied when `flags.realtime: true`. Used by interface federates to give an external process a wall-clock window to publish/react each step. |

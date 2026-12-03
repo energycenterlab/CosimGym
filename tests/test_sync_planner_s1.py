@@ -110,11 +110,10 @@ def test_manual_offsets_choose_mechanism_per_arc(caplog):
     assert fed(cfg, 'a').timing_configs.time_offset_source == 'manual'
 
 
-def test_same_step_against_manual_order_warns_not_raises(caplog):  # error is S3
+def test_same_step_against_manual_order_raises():  # S3: was a WARNING in S1
     spec = {'f1': {'a': {'time_offset': 0.2}, 'b': {'time_offset': 0.2, 'subscribes': [sub('in_1', 'a.0/t_sim')]}}}
-    with caplog.at_level(logging.WARNING):
+    with pytest.raises(RuntimeError, match='same_step'):
         run(spec)
-    assert any('same_step' in r.message and 'offset' in r.message for r in caplog.records)
 
 
 def test_equal_manual_offsets_next_step_not_staged():  # S0(e): HELICS gives the k-1 value at equal time

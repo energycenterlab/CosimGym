@@ -102,13 +102,11 @@ class StartupSyncConfig(BaseModel):
 
 
 class AutoOffsetConfig(BaseModel):
-    """Policy for automatically computing per-federate time offsets via topological sort."""
+    """Step of the automatic time offsets (topological sort). Legacy `enabled` / `override_existing_offsets` are ignored: manual offsets follow the all-or-none rule per connected group."""
 
     model_config = ConfigDict(extra='ignore')
 
-    enabled: bool = True
     offset_step: float = 0.1
-    override_existing_offsets: bool = False
 
 
 class SynchronizationConfig(BaseModel):

@@ -10,7 +10,8 @@
 #                                                           expected 1 tick; measured 2 until S1
 #   (d) multi-rate 1:15, both directions, same_step + next_step (zero-order hold)
 #   (e) p_e1 / p_e2 with the SAME manual offset: measures what HELICS delivers at equal time
-#       (reported, never asserted: the outcome decides the `parallel` scheme of S5)
+#       (reported, never asserted: the outcome decides the `parallel` scheme of S5).
+#       Since S3 a same_step arc at equal offsets is an error, so every (e) arc is next_step.
 
 version: "1.0.0"
 name: "sync_delay_probe"
@@ -358,7 +359,7 @@ federations:
               units: "s"
               targets:
                 '0': [p_e2.0/t_sim]
-              causality: "same_step"
+              causality: "next_step"
             - key: "in_2"
               type: "double"
               units: "s"

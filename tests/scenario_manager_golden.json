@@ -58,7 +58,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 1440
    }
@@ -25346,7 +25346,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 1440
    },
@@ -25385,7 +25385,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 1440
    },
@@ -25415,7 +25415,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 1440
    },
@@ -25887,7 +25887,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 35040
    },
@@ -25926,7 +25926,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 35040
    },
@@ -25956,7 +25956,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 35040
    },
@@ -26037,7 +26037,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 1,
     "time_stop": 35040
    },
@@ -26076,7 +26076,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 35040
    },
@@ -26115,7 +26115,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 35040
    },
@@ -26145,7 +26145,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 35040
    },
@@ -26193,7 +26193,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 35040
    },
@@ -26242,7 +26242,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 35040
    },
@@ -26319,7 +26319,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 1,
     "time_stop": 96
    },
@@ -26355,7 +26355,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 96
    },
@@ -26391,7 +26391,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 96
    },
@@ -26420,7 +26420,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 96
    },
@@ -26462,7 +26462,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 96
    },
@@ -26507,7 +26507,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 96
    },
@@ -26596,7 +26596,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 1,
     "time_stop": 192
    },
@@ -26636,7 +26636,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 192
    },
@@ -26676,7 +26676,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 192
    },
@@ -26709,7 +26709,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 192
    },
@@ -26751,7 +26751,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 192
    },
@@ -26808,7 +26808,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 192
    },
@@ -26885,7 +26885,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 1,
     "time_stop": 96
    },
@@ -26921,7 +26921,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 96
    },
@@ -26957,7 +26957,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 96
    },
@@ -26986,7 +26986,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27028,7 +27028,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27073,7 +27073,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27150,7 +27150,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27186,7 +27186,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27222,7 +27222,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27251,7 +27251,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27293,7 +27293,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27338,7 +27338,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27415,7 +27415,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27451,7 +27451,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27487,7 +27487,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27516,7 +27516,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27558,7 +27558,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 96
    },
@@ -27603,7 +27603,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 96
    },
@@ -31526,7 +31526,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 1440
    },
@@ -31571,7 +31571,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 1440
    },
@@ -31604,7 +31604,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 1440
    },
@@ -31677,7 +31677,7 @@
      }
     ],
     "time_delta": 60.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 60,
     "time_stop": 24
    },
@@ -31725,7 +31725,7 @@
      }
     ],
     "time_delta": 60.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 60,
     "time_stop": 24
    },
@@ -31774,7 +31774,7 @@
      }
     ],
     "time_delta": 60.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 60,
     "time_stop": 24
    },
@@ -56472,7 +56472,7 @@
     },
     "subscribes": [],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 120
    },
@@ -56511,7 +56511,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 120
    },
@@ -56541,7 +56541,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 120
    },
@@ -57099,7 +57099,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 1,
     "time_stop": 48
    },
@@ -57119,7 +57119,7 @@
     },
     "subscribes": [],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 48
    },
@@ -57167,7 +57167,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 48
    },
@@ -57215,7 +57215,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 48
    },
@@ -57295,7 +57295,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 1,
     "time_stop": 3696
    },
@@ -57315,7 +57315,7 @@
     },
     "subscribes": [],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 3696
    },
@@ -57363,7 +57363,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 3696
    },
@@ -57411,7 +57411,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 3696
    },
@@ -58771,7 +58771,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.5,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 744
    },
@@ -59205,7 +59205,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 1,
     "time_stop": 48168
    },
@@ -59232,7 +59232,7 @@
     },
     "subscribes": [],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 48168
    },
@@ -59437,7 +59437,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.4,
+    "time_offset": 0.3,
     "time_period": 1,
     "time_stop": 48
    },
@@ -59457,7 +59457,7 @@
     },
     "subscribes": [],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.0,
     "time_period": 1,
     "time_stop": 48
    },
@@ -59505,7 +59505,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 48
    },
@@ -59553,7 +59553,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.3,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 48
    },
@@ -60540,7 +60540,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.5,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 8784
    },
@@ -60819,7 +60819,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.5,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 8784
    },
@@ -61062,7 +61062,7 @@
     },
     "subscribes": [
      {
-      "causality": "same_step",
+      "causality": "next_step",
       "key": "in_1",
       "targets": {
        "0": [
@@ -61322,6 +61322,142 @@
     "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 120
+   }
+  },
+  "federations": [
+   "federation_1"
+  ]
+ },
+ "sync_manual_offsets_test": {
+  "end_time": "2024-12-31T00:00:00",
+  "federates": {
+   "federation_1.building_federate": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "same_step",
+      "key": "T_ext",
+      "targets": {
+       "0": [
+        "weather_federate.0/T_ext"
+       ]
+      }
+     },
+     {
+      "causality": "same_step",
+      "key": "Q_heat",
+      "targets": {
+       "0": [
+        "heatpump_federate.0/Q_heat"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.3,
+    "time_period": 1,
+    "time_stop": 35040
+   },
+   "federation_1.heatpump_federate": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "same_step",
+      "key": "T_ext",
+      "targets": {
+       "0": [
+        "weather_federate.0/T_ext"
+       ]
+      }
+     },
+     {
+      "causality": "same_step",
+      "key": "modulation",
+      "targets": {
+       "0": [
+        "pid_federate.0/modulation"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.2,
+    "time_period": 1,
+    "time_stop": 35040
+   },
+   "federation_1.pid_federate": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "T_indoor",
+      "targets": {
+       "0": [
+        "building_federate.0/T_indoor"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.1,
+    "time_period": 1,
+    "time_stop": 35040
+   },
+   "federation_1.weather_federate": {
+    "rl_config": null,
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 35040
    }
   },
   "federations": [

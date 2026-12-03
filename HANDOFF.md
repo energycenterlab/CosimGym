@@ -3,48 +3,51 @@
 State of the last session, for the next one. Rewritten every session — do not append.
 Rules that govern this file live in `CLAUDE.md` → **Working Rules**. Read that first.
 
-## Goal (session 2026-12-02, `eclab-cloud1`)
+## Goal (session 2026-12-02/03, `eclab-cloud1`)
 
-Phase **S2** of `docs/changes_reports/synchronization_semantics_plan.md`: `synchronization.cycles: auto_break | error`, source/sink heuristic, DEBUG log, `execution_plan`.
+Phase **S3** of `docs/changes_reports/synchronization_semantics_plan.md`: manual `time_offset` as an expert mode, "all or none" per connected component, validated against the causalities.
 
 ## Current progress
 
-Branch `ScenarioManager-refactoring` (HEAD `2bce441` = S1). S2 **implemented, NOT committed**. Plan S2 ticked with Esito (Italian).
-- Full pytest before the plan slimming: 716 passed, 2 skipped; re-run after it: see below (`s2_pytest3.log`).
-- Regression suite (full) NOT run: needs the user's go-ahead. Via `run_scenario`: `sync_autobreak_test`, `combo_autobreak_multifed`, `cs_s0_baseline`, `sync_delay_probe` all PASS.
-- `sync_autobreak_test` results == `cs_s0_baseline` results (only `metadata.json` differs).
+Branch `ScenarioManager-refactoring` (HEAD `06af438` = S2). S3 **implemented, NOT committed**. Plan S3 ticked with Esito (Italian).
+- Full pytest (`GOLDEN_SLOW=1`, before the last small `stage` fix): **738 passed, 2 skipped** (baseline 719). After the `stage` fix: sync/golden/s1/s2/s3 files re-run, 306 passed. A full re-run is not repeated.
+- Regression suite (full, run after the `stage` fix, covers S2+S3): **52 passed, 0 FAILED, 2 xfail** (`simple_test_rlagent`, `Adelaide_test`, both known); unit phase 735 passed, 5 skipped (no `GOLDEN_SLOW`). Gate S2 and S3 closed. No `_regr_*.yaml` left behind.
 - Code graph rebuilt.
 
 ### Done
-- `config_dataclasses.py`: `SynchronizationConfig.cycles: Literal['auto_break','error'] = 'auto_break'`; legacy `validate_causality_cycles` kept but ignored (removed in S8).
-- `sync_planner.py`: `_validate_causality_cycles(arcs)` rewritten (Eades–Lin–Smyth; rl first; weight = #variables; ties = YAML order; WARNING per broken arc `causality_origin: auto_break`; `error` raises, message keeps "same_step dependency cycles"); `_cycle_order`, `_build_execution_plan`, `write_execution_plan`; arcs resolved once and shared with `_apply_auto_time_offsets(arcs)`.
-- `ScenarioManager.py`: writes `execution_plan.json/.md` next to `execution_metrics.json` only if `logger_system` exists (OSError -> warning).
-- New YAMLs: `sync_autobreak_test.yaml`, `combo_autobreak_multifed.yaml` (3-fed ring over 2 federations).
-- Docs: `synchronization.md`, `general.md`, `troubleshooting.md`; KNOWN_ISSUES §21 (new); plan Esito.
+- `config_dataclasses.py`: `AutoOffsetConfig` keeps only `offset_step` (`enabled`, `override_existing_offsets` removed; old YAMLs load, keys ignored).
+- `sync_planner.py`:
+  - `_manual` attribute + `_classify_components(arcs)`: union-find over ALL arcs (any federation, RL included), cached. All declared → manual; partly → one WARNING per component, all automatic; isolated federate judged alone.
+  - `_assign_mechanisms`: `same_step` with `off_p >= off_c` → `RuntimeError` listing every violation (was WARNING).
+  - `_validate_causality_cycles`: in a manual SCC the order is the offsets; closing arcs are `off_p >= off_c` (`causality_origin: auto_break`); `cycles: error` suggests that arc.
+  - `_apply_auto_time_offsets`: manual nodes keep offset, `time_offset_source='manual'`, `stage` stays None; manual nodes excluded from `max_stage`.
+- `sync_delay_probe.yaml`: p_e1.in_1 same_step → next_step (equal offsets same_step is now an error).
+- New `src/scenarios/sync_manual_offsets_test.yaml` (all four federates declare offsets 0.0/0.1/0.2/0.3).
+- Docs: `synchronization.md` (new "Manual offsets" section), `general.md`, `overview.md`, `federate.md`; KNOWN_ISSUES §17 (+1 bullet: legacy keys silently ignored); plan Esito.
 
 ### `tests/` diff
-- NEW `tests/test_sync_planner_s2.py` (135 tests, written first, red on HEAD). Corpus test `SKIP` (line ~237) = `bui0_heatingpower_DQN`, `sync_delay_probe`, `sync_autobreak_test`, `combo_autobreak_multifed`.
-- `tests/test_scenario_manager_sync.py` (approved): deleted `test_same_step_cycle_raises`, `test_validation_can_be_disabled`, `test_cycle_raises_from_timing_setup` (replaced by S2 tests); comment added in `TestCycles`. `test_next_step_edge_breaks_cycle` kept.
-- `tests/scenario_manager_golden.json` (approved): +235 lines, 0 modified/removed (2 new entries).
-- `tests/regression_suite.py`: `import json`; `SCENARIOS += sync_autobreak_test`; `COMBOS += combo_autobreak_multifed`; `EXPECT_BROKEN` dict; in `run_scenario` (after the PORT retry) a check that `logs/<tmp>/*/execution_plan.json` records the expected broken arc — only for names in `EXPECT_BROKEN`.
+- NEW `tests/test_sync_planner_s3.py` (18 tests, written first, red on HEAD).
+- `tests/test_sync_planner_s1.py` (approved): `test_same_step_against_manual_order_warns_not_raises` → `test_same_step_against_manual_order_raises` (`pytest.raises`).
+- `tests/test_scenario_manager_sync.py` (approved): `test_explicit_offset_kept_unless_override` → `test_single_explicit_offset_makes_the_group_mixed_so_all_automatic`; `test_disabled` deleted.
+- `tests/test_sync_semantics.py`: only two REPORT_ONLY labels (p_e1 in_1/in_2).
+- `tests/test_sync_planner_s2.py`: `sync_manual_offsets_test` added to the corpus `SKIP`.
+- `tests/regression_suite.py`: `SCENARIOS += sync_manual_offsets_test`; `EXPECT_BROKEN += sync_manual_offsets_test` (building→pid).
+- `tests/scenario_manager_golden.json` (approved, regenerated with `GOLDEN_SLOW=1`): 69 `time_offset` values changed in 14 mixed scenarios, `sync_delay_probe` p_e1.in_1 causality, + new entry for `sync_manual_offsets_test`. No key added/removed otherwise.
 
 ### Hunk map for `git add -p`
-- Schema `config_dataclasses.py` (3 lines); planner `sync_planner.py`; manager `ScenarioManager.py` (import + write block).
-- YAML: 2 new files. Tests as above. Docs: 3 user-guide pages, KNOWN_ISSUES §21, plan.
+- Schema (`config_dataclasses.py`, 2 lines); planner (`sync_planner.py`: `_classify_components`, `_assign_mechanisms`, cycles manual branch, `_apply_auto_time_offsets`); YAML: probe edit + 1 new file; tests as above; docs: 4 user-guide pages, KNOWN_ISSUES §17, plan.
 
 ## What worked
-- Corpus check: heuristic reproduces the hand-written `next_step` arcs on 110 scenarios; no same_step SCC exists in the corpus, so the golden is unaffected by behaviour.
-- Perf, WITHOUT tracemalloc (the earlier tracemalloc numbers were inflated, ignore): the first plan version (one dict per arc) doubled the planner (0.14→0.23 s at n=3001). Fix, test-first: the plan lists only delayed/staged arcs + counts `arcs_total`/`arcs_same_step`. Now plan build 0.005 s (n=3001) / 0.02 s (n=9001); total on par with HEAD (≈0.13 s; 0.65–0.9 s at n=9001, noise); JSON 1.4 MB, write 0.07 s. Tracemalloc appears only in scratchpad perf scripts, never in `src/`; guard test `test_planner_does_not_trace_memory`.
-- Remaining known cost (S1, pre-existing): `_reaches` per next_step arc is O(n) → at n=9001 ≈0.3–0.5 s inside `_validate_causality_cycles` (was in `_apply_auto_time_offsets` on HEAD; net equal). Candidate for a later optimisation phase; not touched.
+- Perf (WITHOUT tracemalloc, alternating HEAD via `git archive`/working tree, chains of 500): n=3000 ≈ 0.105 → 0.113 s (+~10 ms), n=9000 0.56–0.83 s for both (noise); memory not measurably different. Script: scratchpad `perf_s3.py`.
+- Corpus: no scenario uses legacy keys in a way that changes behaviour (`pv_batt_DQN` has `override_existing_offsets: true`, is mixed, golden unchanged).
 
-## What did not work / decisions
-- Deep chains (>~1000) → `RecursionError` in the pre-existing recursive Tarjan (HEAD too). KNOWN_ISSUES §21, not scheduled. Perf harness therefore used chains of 500.
-- `sync_delay_probe` excluded from the corpus test (mutual next_step on purpose).
-- Dead SCC>1 fallback branch in `_apply_auto_time_offsets` left in place (user decision).
-- Stale text "raises RuntimeError" still in `scripts/scaling_study/CONTRACT.md:76`, `RUNBOOK.md`, `gen_scenario.py`, `findings/phaseD_exchange.md` (outside `docs/`, untouched).
+## What did not work / notes
+- `ru_maxrss` delta is a coarse high-water mark: do not claim a memory gain.
+- Do not `pkill -f` a pattern that matches your own shell (exit 144); Monitors with `pgrep -f "pytest ..."` match themselves and never end.
+- Stale text "raises RuntimeError" still in `scripts/scaling_study/{CONTRACT,RUNBOOK}.md`, `gen_scenario.py`, `findings/phaseD_exchange.md` (outside `docs/`, untouched). `generate_scale_benchmark.py` and `generate_s1_replicas.py` still write the legacy `auto_offset` keys (→ S8). `verify_distributed_demo.py` SystemExit note (R3) not checked. `rl_integration.md`/`overview.md`: no stale staging text found.
+- Known, untouched: KNOWN_ISSUES §21 (recursive Tarjan), `_reaches` O(n) per next_step arc.
 
 ## Open / next steps
-1. Check `s2_pytest2.log` (0 failed); then ask the user's go-ahead for the full regression suite (`conda run -n cosim_gym python tests/regression_suite.py`).
-2. Discuss the perf numbers with the user.
-3. Author commits S2. Next: S3 (manual offsets "all or none", violations become errors).
-4. Carry-over: `rl_integration.md`/`overview.md` staging text (grep found nothing stale); `verify_distributed_demo.py` SystemExit note (R3); graphify not rebuilt (docs changed).
+1. Author commits S3. Next phase: S4 (F-05 test, F-26, F-66, F-69). Plan section: `### S4 — Fix collegati`.
+2. The plan now has a `### Ritocchi finali` section (stale text outside `docs/`, generators, `_reaches`/Tarjan, graphify): do not forget it at the end.
+3. graphify not rebuilt (docs changed). Never run the regression suite and pytest/`run_scenario` at the same time; do not edit `src/`/`tests/` while the suite runs.

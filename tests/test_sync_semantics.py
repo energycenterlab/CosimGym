@@ -34,8 +34,8 @@ REPORT_ONLY = [
     ('d slow->fast same (ZOH, expect t mod 15)', 'p_fast1', 'in_1'),
     ('d slow->fast next',                         'p_fast1', 'in_2'),
     ('d fast->slow next',                         'p_slow2', 'in_2'),
-    ('e equal offset, same_step',                 'p_e1', 'in_1'),
-    ('e equal offset, next_step',                 'p_e1', 'in_2'),
+    ('e equal offset, next_step (a)',             'p_e1', 'in_1'),
+    ('e equal offset, next_step (b)',             'p_e1', 'in_2'),
     ('e equal offset, next_step (reverse)',       'p_e2', 'in_1'),
 ]
 
