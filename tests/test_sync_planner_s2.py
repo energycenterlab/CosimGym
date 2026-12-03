@@ -40,6 +40,12 @@ def broken(cfg):
                   for s in f.connections.subscribes if s.causality_origin == 'auto_break')
 
 
+def sub_origin(cfg, name, key):
+    s = next(s for fn in cfg.federations.values() for n, f in fn.federate_configs.items() if n == name
+             for s in f.connections.subscribes if s.key == key)
+    return s.causality, s.causality_origin
+
+
 def ring(order='xyz'):  # x <- z, y <- x, z <- y   (all same_step)
     prev = {'x': 'z', 'y': 'x', 'z': 'y'}
     return {'f1': {n: {'subscribes': [sub('in_1', f'{prev[n]}.0/t_sim')]} for n in order}}
@@ -136,7 +142,9 @@ class TestAutoBreak:
         cfg = scenario(spec)
         fed(cfg, 'agent').type = 'rl'
         planner(cfg)._scenario_setup_timing_vars()
-        assert broken(cfg) == ['agent.obs']
+        # S6: the observation arc is now set by the RL exchange rule, not by the cycle heuristic
+        assert broken(cfg) == []
+        assert sub_origin(cfg, 'agent', 'obs') == ('next_step', 'rl_enforced')
         assert offsets(cfg)['agent'] < offsets(cfg)['plant']
 
     def test_variables_vs_arcs_weight_diverge(self):
@@ -294,7 +302,7 @@ def test_corpus_auto_break_matches_handwritten_next_step(name):
                 s.causality = 'same_step'
         cfg.synchronization.default_subscription_causality = 'same_step'
         pl._scenario_setup_timing_vars()
-        seen['got'] = {(a['producer'], a['consumer']) for a in pl.execution_plan['arcs'] if a['causality_origin'] == 'auto_break'}
+        seen['got'] = {(a['producer'], a['consumer']) for a in pl.execution_plan['arcs'] if a['causality_origin'] in ('auto_break', 'rl_enforced')}  # S6: arcs into the agent are set by the RL exchange rule
 
     m._setup_classic_scenario = plan_with_everything_same_step
     m._setup_scenario()

@@ -24105,7 +24105,7 @@
       }
      },
      {
-      "causality": "next_step",
+      "causality": "same_step",
       "key": "OthEquRadWatt",
       "targets": [
        "rl_agent/OthEquRadWatt"
@@ -24131,7 +24131,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.1,
+    "time_offset": 0.2,
     "time_period": 1,
     "time_stop": 14544
    },
@@ -24194,7 +24194,7 @@
       ]
      },
      {
-      "causality": "same_step",
+      "causality": "next_step",
       "key": "HeatingLoadTarget",
       "targets": [
        "building_federate.0/HeatingLoadTarget"
@@ -24202,7 +24202,7 @@
      }
     ],
     "time_delta": 1.0,
-    "time_offset": 0.2,
+    "time_offset": 0.1,
     "time_period": 1,
     "time_stop": 14544
    }

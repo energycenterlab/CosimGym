@@ -91,6 +91,8 @@ class SyncPlanner:
         self._warnings = []
         self._converted = 0
         self._offset_step = None
+        self._rl_entries = set()  # S6: plants that receive an action (cycles are broken behind them)
+        self._rl_report = None  # S6: per RL observation kind/latency, for the execution plan
         self._manual = None  # nodes whose component declares every time_offset (S3); None = not classified yet
 
     def _warn(self, message):
@@ -349,7 +351,7 @@ class SyncPlanner:
                 ("time_offset declared (parallel needs all offsets 0)", lambda f: f.timing_configs.time_offset_explicit),
                 ("flags.wait_for_current_time_update is true (HELICS delivers same-instant values; several federates with it deadlock)",
                  lambda f: f.flags and f.flags.wait_for_current_time_update),
-                ("type rl (agent timing under parallel is not supported before S6)", lambda f: getattr(f, 'type', None) == 'rl')):
+                ("type rl (the agent loop would take 2 ticks under parallel: docs/future_and_TODOs/rl_parallel_hybrid_plan.md)", lambda f: getattr(f, 'type', None) == 'rl')):
             names = [f"{fn}.{n}" for fn, n, f in self._iter_federates() if bad(f)]
             if names:
                 problems.append(f"{what}: {', '.join(names)}")
@@ -369,6 +371,100 @@ class SyncPlanner:
                          f"(delay 1 tick); all time offsets are 0.")
         return [(sub, p, c, 'next_step') for sub, p, c, _ in arcs]
 
+    def _rl_nodes(self):
+        return [(fn, n) for fn, n, f in self._iter_federates() if getattr(f, 'type', None) == 'rl']
+
+    def _exchange(self):
+        rl = self.config.reinforcement_learning_config
+        return rl.environment.exchange if rl else 'auto'
+
+    def _enforce_rl_exchange(self):
+        """S6, ``exchange: auto``: make the arcs next to the agent give an action->observation latency of one agent
+        tick. Action arcs (agent -> plant) become same_step; response observations (producer reachable from the
+        agent) become next_step; context observations are left as declared. ``manual`` keeps the YAML as written."""
+        rl = self._rl_nodes()
+        self._rl_entries = set()
+        if not rl:
+            return
+        nodes, name_lookup = self._federate_nodes()
+        arcs = list(self._subscription_arcs(nodes, name_lookup))
+        out = {}
+        for _, p, c, _ in arcs:
+            out.setdefault(p, set()).add(c)
+        reach, stack = set(), list(rl)
+        while stack:
+            for nxt in out.get(stack.pop(), ()):
+                if nxt not in reach:
+                    reach.add(nxt)
+                    stack.append(nxt)
+        auto = self._exchange() == 'auto'
+        for sub, p, c, causality in arcs:
+            if p in rl and c not in rl:
+                want = 'same_step'
+                if auto:
+                    self._rl_entries.add(c)
+            elif c in rl and p not in rl and p in reach:
+                want = 'next_step'
+            else:
+                continue
+            if auto and causality != want:
+                self.logger.info(f"exchange auto: {c[1]}.{sub.key} ({p[1]} -> {c[1]}) {causality} -> {want} "
+                                 f"(action -> observation must take one agent tick)")
+                sub.causality, sub.causality_origin = want, 'rl_enforced'
+
+    def _validate_rl_latency(self, arcs):
+        """S6, both exchange modes: every response observation must see the action one agent tick later (0-1 BFS over
+        the final arcs: same_step costs 0, next_step 1). Also its producer must be at least as fast as the agent.
+        Context observations are only reported. Raises one ValueError listing every violation."""
+        rl = self._rl_nodes()
+        if not rl:
+            return
+        out = {}
+        for sub, p, c, causality in arcs:
+            out.setdefault(p, []).append((c, 1 if causality == 'next_step' else 0, sub, causality))
+        report, problems = [], []
+        for r in rl:
+            dist, parent, queue = {r: 0}, {}, deque([r])
+            while queue:
+                v = queue.popleft()
+                for c, w, sub, causality in out.get(v, ()):
+                    if c not in dist or dist[v] + w < dist[c]:
+                        dist[c], parent[c] = dist[v] + w, (v, sub, causality)
+                        queue.appendleft(c) if w == 0 else queue.append(c)
+            period = self.config.federations[r[0]].federate_configs[r[1]].timing_configs.real_period
+            seen = set()
+            for sub, p, c, causality in arcs:
+                if c != r or p == r or (p, sub.key) in seen:
+                    continue
+                seen.add((p, sub.key))
+                if p not in dist:
+                    report.append({'key': sub.key, 'producer': _name(p), 'kind': 'context', 'action_latency': None})
+                    continue
+                d = dist[p] + (1 if causality == 'next_step' else 0)
+                report.append({'key': sub.key, 'producer': _name(p), 'kind': 'response', 'action_latency': d})
+                hops, v = [], p
+                while v != r:
+                    prev, hop_sub, hop_c = parent[v]
+                    hops.append(f"{_name(prev)} -> {_name(v)} ({hop_sub.key}, {hop_c}, {hop_sub.causality_origin})")
+                    v = prev
+                path = " ; ".join(reversed(hops)) or "direct"
+                if d != 1:
+                    problems.append(f"{_name(r)}.{sub.key} (from {_name(p)}): action->observation takes {d} agent ticks, must be 1 "
+                                    f"[action path: {path}; observation arc {causality}]")
+                prod_period = self.config.federations[p[0]].federate_configs[p[1]].timing_configs.real_period
+                if prod_period > period:
+                    problems.append(f"{_name(r)}.{sub.key}: producer {_name(p)} has real_period {prod_period}s, slower than the "
+                                    f"agent ({period}s), so it cannot answer every action")
+        self._rl_report = report
+        if problems:
+            hint = ("exchange: auto already rewrites the arcs next to the agent; what is left is a delay no wiring can remove "
+                    "(a declared next_step between plants, or a plant slower than the agent): make that arc same_step, "
+                    "give the plant the agent's period, or see KNOWN_ISSUES (RL intrinsic delays)"
+                    if self._exchange() == 'auto' else
+                    "exchange: manual keeps your causalities: make the action arc same_step and the observation arc next_step, "
+                    "or set environment.exchange: auto")
+            raise ValueError("RL exchange would break the MDP transitions:\n  - " + "\n  - ".join(problems) + "\n" + hint)
+
     def _is_rl(self, node):
         return getattr(self.config.federations[node[0]].federate_configs[node[1]], 'type', None) == 'rl'
 
@@ -385,6 +481,9 @@ class SyncPlanner:
                   'delta': sum(out[v].values()) - sum(inn[v].values()) - external.get(v, 0)} for v in sorted(members, key=key)]
         head = sorted((v for v in members if self._is_rl(v)), key=key)
         choices = [{'node': _name(v), 'reason': 'rl-first'} for v in head]
+        entries = sorted((v for v in members if v in self._rl_entries), key=key)  # S6: loops close behind the action
+        head += entries
+        choices += [{'node': _name(v), 'reason': 'rl-entry'} for v in entries]
         tail = []
         rest = set(members) - set(head)
 
@@ -535,6 +634,7 @@ class SyncPlanner:
                       'expected_delay': 1 if causality == 'next_step' else 0}
                      for (p, c, causality, origin, staged), keys in merged.items()],
             'cycles': self._cycles, 'warnings': self._warnings,
+            **({'rl': {'exchange': self._exchange(), 'observations': self._rl_report}} if self._rl_report is not None else {}),
             **({'arcs_converted_same_step': self._converted} if parallel else {}),
         }
 
@@ -705,8 +805,10 @@ class SyncPlanner:
         if self.config.synchronization.scheme == 'parallel':
             arcs = self._plan_parallel()
         else:
+            self._enforce_rl_exchange()
             arcs = self._validate_causality_cycles()
             self._apply_auto_time_offsets(arcs)
+            self._validate_rl_latency(arcs)
 
         # set timing configs for all federates
         for federation_name, federation in self.config.federations.items():

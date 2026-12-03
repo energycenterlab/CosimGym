@@ -193,6 +193,18 @@ O(|SCC|²), fine for SCCs of a few federates.
 
 ## 22. `scheme: parallel` is refused for scenarios with RL federates  (LOW)
 
-`SyncPlanner._plan_parallel` raises for any `type: rl` federate: under `parallel` action and observations both arrive one
-tick late and the `RL_Federate` ordering (`use_staged_next_step`, action published before `request_time_advance`) has not
-been re-checked. To be lifted in S6 of `docs/changes_reports/synchronization_semantics_plan.md`.
+`SyncPlanner._plan_parallel` raises for any `type: rl` federate: under `parallel` every arc is `next_step`, so action and
+observation each take one tick and the agent loop takes **2 ticks by construction** (broken MDP). Fix = hybrid scheme
+(RL at offset 0, the others at a common ε): `docs/future_and_TODOs/rl_parallel_hybrid_plan.md`.
+
+## 23. RL: intrinsic action→observation delays are errors, not compensated  (LOW)
+
+A response observation whose latency is not one agent tick (a `next_step` arc between two plants on the action path, a
+response producer slower than the agent) is refused at startup by the S6 validator. No compensation exists (state
+augmentation, decision period): `docs/future_and_TODOs/rl_delayed_mdp_followups.md`.
+
+## 24. RL: first transition of every episode is wrong  (MEDIUM)
+
+At an episode boundary (and at the start of a run) the first action is overwritten/lost by the reset and
+`observations_before_action[0]` is stale (end state of the previous episode, not the reset observation). About 1 transition
+in `episode_length`. Present on HEAD before S6 (verified on `smoke_rl_dqn`). Plan: `docs/future_and_TODOs/rl_episode_boundary_plan.md`.

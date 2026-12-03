@@ -5,47 +5,46 @@ Rules that govern this file live in `CLAUDE.md` → **Working Rules**. Read that
 
 ## Goal (session 2026-12-03, `eclab-cloud1`)
 
-Phase **S5** of `docs/changes_reports/synchronization_semantics_plan.md`: `synchronization.scheme: sequential | parallel`. Only S5.
+Phase **S6** of `docs/changes_reports/synchronization_semantics_plan.md`: `RL_Federate` aligned to the new sync semantics. Only S6.
 
 ## Current progress
 
-Branch `ScenarioManager-refactoring` (HEAD `679d38a` = S4). S5 **implemented, NOT committed**. Plan S5 ticked with Esito (Italian). Code graph rebuilt after the main edits (not after the last doc-only edits).
-- Regression suite (full, after S5): **54 passed, 0 FAILED, 2 xfail** (`simple_test_rlagent`, `Adelaide_test`). Includes both new scenarios.
-- Full pytest (`GOLDEN_SLOW=1`, final tree, 2026-12-03): **765 passed, 2 skipped** (baseline 747 + 18 new; the 2 corpus-test ids for the parallel scenarios no longer exist because they are excluded by rule).
+Branch `ScenarioManager-refactoring` (HEAD `edd29ba` = S5). S6 **implemented, NOT committed** (the author commits). Plan: S6 ticked with Esito (Italian); new phase **S6b** added (not started). Code graph rebuilt after the last edits.
+- Full pytest (`GOLDEN_SLOW=1`, final tree): **820 passed, 2 skipped** (S5 baseline 765 + 55 new).
+- **Regression suite NOT run** (needs the author's go-ahead). `bui0_heatingpower_DQN` — the only scenario whose runtime wiring changed — has not been run end-to-end after the `RL_Federate` edits; pytest covers the planner only. Run at least the RL entries before committing/merging.
+- Runtime check done only on `smoke_rl_dqn` (one run, HEAD vs tree identical).
 
 ### Done
-- `config_dataclasses.py`: `SynchronizationConfig.scheme: Literal['sequential','parallel'] = 'sequential'`.
-- `sync_planner.py`: `_plan_parallel` (all offsets 0, stage 0, every arc `next_step` unstaged; converted same_step arcs get `causality_origin: parallel`; skips cycle check, `auto_offset` and `_reaches`). Refused with one `ValueError` listing federates: declared `time_offset`, `flags.wait_for_current_time_update: true`, `type: rl`. F-66/F-26 still raise. Plan JSON reports `scheme`, `arcs_total`, `arcs_converted_same_step` (no arc list); `write_execution_plan` has a parallel branch.
-- Docs: `synchronization.md` (new section "Scheme: parallel", YAML example, summary row), `general.md` (2 places), `overview.md`, `KNOWN_ISSUES.md` §22 (RL refused under parallel → S6), `future_and_TODOs/synchronization_causality_plan.md` (scaling-cost line), plan Esito, new `docs/changes_reports/synchronization_semantics_changes.md` (S5 section only; S9 completes it). `developer_guide.md` and `scenario_tests.md` left unchanged on purpose (no command changed; catalogue does not list `sync_*`).
-- Perf (WITHOUT tracemalloc, alternated HEAD `git archive` / working tree): planner n=3000 sequential 0.10–0.12 s both, 179 MB; parallel 0.064–0.074 s, 175 MB. `benchmark_scale_local` copy, 2+2 alternated: sequential 32.1/28.9 s, parallel 29.3/28.3 s → noise. Verified the parallel run's `execution_plan.json` has scheme `parallel`, offsets all 0. Scripts: scratchpad `perf_s5.py`, `bench.py`.
+- `config_dataclasses.py`: `EnvironmentConfig.exchange: Literal['auto','manual'] = 'auto'`.
+- `sync_planner.py`: `_enforce_rl_exchange` (auto: rewrites only arcs next to the agent — action→`same_step`, response obs→`next_step`; origin `rl_enforced`), `_validate_rl_latency` (0-1 BFS; every *response* obs must have d = 1, else `ValueError` with path; slow response producer = error; *context* obs as declared), `rl-entry` head in `_cycle_order`, `rl` block in `execution_plan.json` (`exchange`, per obs `kind`/`action_latency`), new text for RL under `parallel` (still refused).
+- `RL_Federate.py`: `_inputs_to_observations` without `use_staged_next_step`. `BaseFederate.py`: dead `staged_value` removed.
+- Docs: `rl.md` (new `exchange` section + limitation row), `rl_integration.md` (timing section), `synchronization.md` (`rl_enforced`), `KNOWN_ISSUES.md` §22 reworded, §23 (intrinsic delays), §24 (first transition of every episode), `docs/changes_reports/synchronization_semantics_changes.md` (S6 section), type-3: `docs/future_and_TODOs/rl_parallel_hybrid_plan.md`, `rl_delayed_mdp_followups.md`, `rl_episode_boundary_plan.md` (evidence included).
+- Corpus of 43 RL scenarios planned on HEAD vs tree: only `bui0_heatingpower_DQN` changes. **`HeatingLoadTarget` went from `same_step` to `next_step`** (producer `building_federate`, a *response* observation): this changes what that MDP observes; the author was told in chat.
+- Perf (no tracemalloc, alternating HEAD/tree, planner n=3000): RL-free 0.11–0.15 s both, 179 MB (no regression). With one RL node: HEAD 0.11–0.13 s vs tree 0.22–0.33 s (reachability BFS; still sub-second). Script: scratchpad `perf_s6.py`.
 
 ### `tests/` diff
-- NEW `tests/test_sync_planner_s5.py` (13 tests; 9 red on HEAD, 4 controls).
-- `tests/test_sync_semantics.py`: `EXPECTED_PARALLEL`, `check_parallel_probe_results`, test `test_parallel_check_flags_a_same_instant_delivery`.
-- `tests/test_sync_planner_s2.py` (approved): corpus test now excludes scenarios containing `scheme: parallel` via `_is_parallel`; no assertion changed.
-- `tests/scenario_manager_golden.json` (approved): +540 lines, 0 deleted (2 new entries).
-- `tests/regression_suite.py`: SCENARIOS += `sync_parallel_probe`; COMBOS += `combo_scheme_parallel_dist`; `POST_CHECK`; `EXPECT_PARALLEL` check on `execution_plan.json`.
-- NEW scenarios: `src/scenarios/sync_parallel_probe.yaml`, `src/scenarios/combo_scheme_parallel_dist.yaml`.
-- Note: `git status` also shows S4 changes (HANDOFF of S4 said "NOT committed"; check `git log` — the S4 commit `679d38a` exists, so S4 files like `BaseFederate.py`, `test_sync_planner_s4.py` appearing in the graph diff may be stale graph state; trust `git status`).
+- NEW `tests/test_sync_planner_s6.py` (55 tests).
+- `tests/test_sync_planner_s2.py` (**approved by the author**): `test_corpus_auto_break_matches_handwritten_next_step` counts origins `auto_break` + `rl_enforced`; `test_rl_agent_goes_first_so_observations_are_broken` now expects `broken == []` and `('next_step','rl_enforced')` on `agent.obs`; new helper `sub_origin`. No assertion weakened otherwise.
+- `tests/scenario_manager_golden.json` (**approved**): only the `bui0_heatingpower_DQN` entry, 4 lines added / 4 removed.
 
 ### Hunk map for `git add -p`
-- `src/core/orchestration/sync_planner.py`: `self._converted`; `_plan_parallel`; branch in `_scenario_setup_timing_vars`; `scheme`/counts in `_build_execution_plan`; parallel branch in `write_execution_plan`.
-- `src/utils/config_dataclasses.py`: 1 field.
-- Scenarios + tests as above; docs as above (incl. the new changes report).
+- `src/core/orchestration/sync_planner.py`: `__init__` (`_rl_entries`, `_rl_report`); `_scenario_setup_timing_vars` sequential branch; `_rl_nodes`/`_exchange`/`_enforce_rl_exchange`/`_validate_rl_latency`; `_cycle_order` `rl-entry`; `_plan_parallel` reason text; `_build_execution_plan` `rl` block.
+- `src/utils/config_dataclasses.py`: 1 field. `src/core/RL_Federate.py`: `_inputs_to_observations` + call in `step`. `src/core/BaseFederate.py`: `_receive_inputs` (`staged_value`).
+- Tests as above; docs as listed above.
 
 ## What worked
-- HELICS at equal time never delivers the same-instant value → delay 1 tick for free (probe: every edge 1 tick; slow→fast zero-order hold 1..15 s).
-- Multi-rate difference (documented): fast→slow `next_step` is 1 s in parallel but 15 s (staged) in sequential.
+- Planner-side enforcement + validator (corpus-checked) instead of runtime staging.
+- Red-first tests with the `sm_harness` synthetic RL (`federate_extra={'agent': {'type': 'rl'}}`).
 
 ## What did not work / notes
-- Hacked scenario with `wait_for_current_time_update: true`: HELICS `[-101]` deadlock with several federates → refused under parallel.
-- Skipping the S2 corpus test by scenario *name* was rejected by the author; skipping by rule was approved.
-- graph `detect_changes` reports "test gaps" for `SyncPlanner` etc. (coverage "none"): graph artifact, the planner is covered by the `test_sync_planner_s*` files via `sm_harness`.
-- Never run the regression suite and pytest/`run_scenario` together (`_regr_*.yaml`).
-- Name collision: `parallel_execution` (parallel model execution) is unrelated to `scheme: parallel`.
+- Dump script running the real `_setup_scenario` created 43 placeholder dirs `results|logs/<scenario>/xxxxxxxxxxxxxxx` (deleted). Override `m._setup_classic_scenario = m._scenario_setup_timing_vars` instead.
+- 43 S2 test failures after the first full pytest: only the origin label (`rl_enforced` vs `auto_break`); fixed by updating assertions with approval.
+- Do not read `after_k` of the agent against the spring row k: the storage files are offset by one row (spring `force[k-1] == 7.5*a_k` for 39/39 rows). A naive post-check reports a false d = 2.
+- Never run the regression suite and pytest together (`_regr_*.yaml`).
+- Leftover run dirs `results/smoke_rl_dqn/20261203_121210` and `logs/...` (gitignored): kept as evidence for S6b; delete when no longer needed.
 
 ## Open / next steps
-1. Author: review and commit S5.
-2. Plan "Rischi e punti aperti": the two stale bullets were struck through and updated (author's request). "Ritocchi finali" re-read: nothing made stale by S5.
-3. Next phase: S6 (`RL_Federate`); it must decide how RL works under `scheme: parallel` (KNOWN_ISSUES §22) — the "RL first" rule does not apply there.
-4. Residual: §17 (legacy `auto_offset` keys, S8), §21 (recursive Tarjan), `_reaches` O(n) per `next_step` arc, graphify docs graph not updated (docs changed in S2–S5).
+1. Author: review and commit S6. Decide on running the regression suite (RL entries at least) before merge.
+2. **S6b** (next, own session): probe-first fix of the first transition of each episode — `docs/future_and_TODOs/rl_episode_boundary_plan.md`, KNOWN_ISSUES §24. Not done in S6 and promised-but-missing as a consequence: the `KNOWN_FAIL` for k = 0 and the RL regression scenario/combo in `tests/regression_suite.py` (they need the probe).
+3. Then S7. Follow-ups (type-3): RL hybrid parallel, delayed-MDP compensation.
+4. Residual: graphify docs graph not updated (docs changed in S2–S6); KNOWN_ISSUES §17, §21.

@@ -191,12 +191,12 @@ A scenario with a `same_step` cycle — for example, a controller reading a mode
 
 | Value | Behaviour |
 |---|---|
-| `auto_break` (default) | The planner picks the arcs to turn into `next_step` and logs one WARNING per arc (`cycle [...]: p->c (vars) treated as next_step (auto_break)`). The arc gets `causality_origin: auto_break`. |
+| `auto_break` (default) | The planner picks the arcs to turn into `next_step` and logs one WARNING per arc (`cycle [...]: p->c (vars) treated as next_step (auto_break)`). The arc gets `causality_origin: auto_break`. (Arcs next to an RL federate are set by `reinforcement_learning_config.environment.exchange` and get `causality_origin: rl_enforced`, see [RL Configuration](rl.md#exchange).) |
 | `error` | `RuntimeError` at launch naming the cycle and a suggested arc to mark `next_step`. |
 
 Arcs you declared `next_step` yourself are never touched. The choice is a source/sink heuristic (Eades–Lin–Smyth): federates that mostly produce (sources, e.g. weather readers; RL federates always first) are placed first and the arc that goes *back* to them is the one delayed, so the rest of the loop keeps delay 0. Weight of an arc = number of subscribed variables; ties follow YAML order. The heuristic is not guaranteed minimal; to choose yourself, write `causality: "next_step"` on the arc you prefer. The legacy key `validate_causality_cycles` is ignored (removed in a later phase).
 
-Every run writes the result to `execution_plan.json` / `execution_plan.md` next to `execution_metrics.json` (in the scenario log directory): stage and offset of every federate, the arcs that carry a delay (`next_step`, `auto_break`, staged: causality, origin, mechanism) with the counts `arcs_total` / `arcs_same_step` (plain same_step arcs follow from stage/offset and are not listed, to keep the plan cheap at scale), and the broken cycles. The decision is also logged at DEBUG.
+Every run writes the result to `execution_plan.json` / `execution_plan.md` next to `execution_metrics.json` (in the scenario log directory): stage and offset of every federate, the arcs that carry a delay (`next_step`, `auto_break`, `rl_enforced`, staged: causality, origin, mechanism) with the counts `arcs_total` / `arcs_same_step` (plain same_step arcs follow from stage/offset and are not listed, to keep the plan cheap at scale), and the broken cycles. The decision is also logged at DEBUG.
 
 ---
 

@@ -354,6 +354,9 @@ class EnvironmentConfig(BaseModel):
     reward: Optional[str] = None
     termination: Optional[str] = None
     reset: ResetConfig = Field(default_factory=ResetConfig)
+    # auto: the planner rewires the arcs next to the agent so action->observation takes exactly one agent tick;
+    # manual: the YAML causalities are kept as written and only validated (docs/user_guide/rl_integration.md).
+    exchange: Literal["auto", "manual"] = "auto"
 
     @field_validator('observations', 'actions', mode='before')
     @classmethod

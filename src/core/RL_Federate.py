@@ -611,27 +611,15 @@ class RL_Federate(BaseFederate):
             act_key = act_key.split('.')[-1] # we need only the variable name to publish, we can get it from the topic of the subscription
             self.outputs[self.name][act_key] =  act_value # TODO: check if it comes out as a single value that can be published
             
-    def _inputs_to_observations(self, use_staged_next_step=False):
+    def _inputs_to_observations(self):
         # we need to map the inputs we receive from the federate to the observations we want to give to the agent based on the config
         # obs_key is the full path (e.g. 'federation_1.spring_federate.0.position')
         # inputs are keyed by short variable name (e.g. 'position') extracted from the subscription topic
         obs = {}
         entity_inputs = self.inputs.get(self.name, {})
-        entity_meta = self._last_input_meta.get(self.name, {})
         for obs_key in self.env.observation_space.spaces.keys():
             var_name = obs_key.split('.')[-1]
-            selected_value = None
-
-            if use_staged_next_step:
-                meta = entity_meta.get(var_name, {})
-                if meta.get("causality") == "next_step" and meta.get("staged_value") is not None:
-                    # Use the newest just-received next_step value for transition alignment.
-                    selected_value = meta.get("staged_value")
-                elif var_name in entity_inputs:
-                    selected_value = entity_inputs[var_name]
-            elif var_name in entity_inputs:
-                selected_value = entity_inputs[var_name]
-
+            selected_value = entity_inputs.get(var_name)
             if selected_value is None:
                 self.logger.error(f"Observation key {obs_key} (var: {var_name}) not found in inputs for federate {self.name}")
                 obs[obs_key] = 0.0 # default value if not found
@@ -660,10 +648,9 @@ class RL_Federate(BaseFederate):
             # get inputs from subscription
             self._receive_inputs()
 
-            # compute observations based on inputs and observed variables.
-            # For next_step subscriptions, consume just-read staged values so the
-            # transition seen by the RL env is not delayed by an extra step.
-            obs = self._inputs_to_observations(use_staged_next_step=True)
+            # compute observations based on inputs and observed variables. The planner (S6) guarantees that a
+            # response observation reflects the action just published, one agent tick later: no staging here.
+            obs = self._inputs_to_observations()
 
             # compute reward based on reward function and observations
             # compute terminated and truncated flags

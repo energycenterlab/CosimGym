@@ -65,6 +65,10 @@ CosimGym ships three working agents, all sharing the reusable component layer in
 Because the internal translation implements a standard `gymnasium.Env`, adding a new backend
 means subclassing `RLAgent` and adding a `catalog.yaml` entry — not rewriting the pipeline.
 
+## Timing of action and observation
+
+The platform guarantees tick-level causality: the observation that follows action `a_k` shows its effect one agent tick later, never earlier and never two ticks later — except the first transition of each episode ([Known Issues §24](../KNOWN_ISSUES.md)) (`environment.exchange`, see [RL Configuration](scenario_configuration/rl.md#exchange)). What the observed output *means* physically (e.g. an acceleration that responds to the force with its own dynamics) belongs to the model, not to the platform.
+
 ## Understanding Episode Logic & Resets
 
 Because the models executing the physics might be compiled FMUs or distributed systems, "resetting" an episode is complex. Reset semantics live in one place — `environment.reset`:

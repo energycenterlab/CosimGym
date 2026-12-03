@@ -159,6 +159,28 @@ For a federate whose model is an EnergyPlus FMU, `rolling_window` must also be a
 days (EnergyPlus can only restart at midnight). The episode reset is independent of a model's own
 horizon restart ([FMU Models §4](../fmu_models.md#4-simulation-horizon-and-restart)).
 
+### `exchange`
+
+```yaml
+exchange: auto        # auto | manual      (default auto)
+```
+
+Guarantees that a transition `(s_k, a_k, s_{k+1})` is not delayed by the wiring (except the first one of each episode, [Known Issues §24](../../KNOWN_ISSUES.md)): the **action → observation latency is one
+agent tick** for every *response* observation (its producer is reachable from the agent through the subscription graph,
+e.g. the plant's output). *Context* observations (producer not reachable: weather, set-points from a feeder) are read as
+declared.
+
+- `auto`: the planner rewrites only the arcs next to the agent — actions to `same_step`, response observations to
+  `next_step` (never staged) — and reports `causality_origin: rl_enforced` in `execution_plan.json`. A loop between plants
+  is closed behind the entry of the action.
+- `manual`: the YAML is kept as written; the planner only validates.
+
+In both modes a response with latency ≠ 1 is a **startup error** naming the path (e.g. a `next_step` arc between two
+plants on the action path, or a response producer whose `real_period` is slower than the agent). Such delays cannot be
+fixed by wiring: see [Known Issues §23](../../KNOWN_ISSUES.md). `execution_plan.json` lists per observation its `kind`
+(`context`/`response`) and `action_latency`. `scheme: parallel` is still refused with RL
+([Known Issues §22](../../KNOWN_ISSUES.md)).
+
 ### Key naming convention
 
 ```
@@ -332,6 +354,7 @@ components in `RL_agents/components/` (`ReplayBuffer`, `CheckpointManager`, `loa
 | `role: extra` not end-to-end | Excluded from obs space but `HelicsGymEnv` still returns it → `KeyError` in SB3/RLlib. Use `role: state`. |
 | `run.eval` not wired | `EvalConfig` parses but no runtime reads it; agents go train → test. |
 | `experiment.logging` not wired | Agents log via Python `logging` only. |
+| First transition of each episode | The first action of an episode is lost to the reset and the first stored `observations_before_action` is stale: [Known Issues §24](../../KNOWN_ISSUES.md). |
 | `history` (frame-stacking) | Parsed, not yet implemented. |
 | `run.mode: offline / mixed` | Schema + seam ready; setup stops with `NotImplementedError`. Plan: `docs/future_and_TODOs/rl_offline_training_plan.md`. |
 

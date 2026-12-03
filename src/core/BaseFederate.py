@@ -886,14 +886,12 @@ class BaseFederate():
             causality = sub.get('causality', 'same_step')
             is_updated = bool(sub['subid'].is_updated())
             should_read = force_read_all or is_updated
-            staged_value = None
             read_value = None
             if should_read:
                 read_value = self._read_subscription_value(sub['subid'])
                 if read_value is not None:
                     if not force_read_all and sub.get('staged'):
                         self._deferred_inputs.setdefault(mod, {})[var_name] = read_value
-                        staged_value = read_value
                     else:
                         self.inputs[mod][var_name] = read_value
             # During startup force-read, consider a successfully read value as usable
@@ -904,7 +902,6 @@ class BaseFederate():
                 'source_updated': is_updated,
                 'causality': causality,
                 'value': self.inputs.get(mod, {}).get(var_name),
-                'staged_value': staged_value,
             }
         self._last_input_meta = call_meta
         
