@@ -168,8 +168,9 @@ class RLScenarioBuilder:
         # All observations (state + extra role) are subscribed inputs the RL federate must wait
         # for at startup.
         rl_required_inputs = [obs.split('.')[-1] for obs in rl_task.environment.observations]
-        federation_conf.federate_configs['rl_agent'].startup_sync = StartupSyncConfig(
-            required_inputs=sorted(set(rl_required_inputs))
+        default_sync = self.config.synchronization.default_startup_sync if self.config.synchronization else StartupSyncConfig()
+        federation_conf.federate_configs['rl_agent'].startup_sync = default_sync.model_copy(
+            update={'required_inputs': sorted(set(rl_required_inputs))}, deep=True
         )
 
         # add the knowledge of controlled model using the model name from model catalog to retrieve normalization boundaries for each attr

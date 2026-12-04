@@ -111,8 +111,8 @@ synchronization:
     offset_step: 0.1
   default_startup_sync:
     enabled: true
-    missing_inputs_policy: "warn"
-    invalid_inputs_policy: "warn"
+    missing_inputs_policy: "error"   # default since S7 ("warn" | "ignore" to relax)
+    invalid_inputs_policy: "error"
   default_subscription_causality: "same_step"
   cycles: auto_break      # auto_break | error  (validate_causality_cycles is ignored)
   scheme: sequential      # sequential | parallel: see synchronization.md, "Scheme: parallel"

@@ -34,6 +34,8 @@ from adapters.mqtt_adapter import MqttAdapter
 from core.override_registry import OverrideRegistry
 from core.reset_timeline import ResetTimeline
 from core.parallel_executor import ParallelModelExecutor
+
+RL_AGENT_PREFIX = 'rl_agent/'  # HELICS key prefix of the RL agent federate (rl_setup names it 'rl_agent')
 pp = pprint.PrettyPrinter(indent=4)
 
 # TODO make an abstract class for base federate and change the name of this one as simplefederate
@@ -502,6 +504,7 @@ class BaseFederate():
                 self.logger.debug(f"Adding target '{target}' to subscription '{sub['topic']}'")
                 h.helicsInputAddTarget(sub['subid'], target)
 
+            sub['targets'] = list(target_list)
             subs.append(sub)
             self.logger.debug(f"class_variables from subid {sub['subid'].__dict__}")
 
@@ -517,13 +520,16 @@ class BaseFederate():
         This method should be overridden by concrete federate classes
         to implement the main simulation/computation logic of the federate.
         """
+        # Values published before EnterExecutingMode reach every peer at the barrier; published after it they
+        # arrive one grant later and the startup sync below would read the HELICS sentinel (-1e49).
+        h.helicsFederateEnterInitializingMode(self.federate)
+        self._publish_init_state()
         h.helicsFederateEnterExecutingMode(self.federate)
         self.logger.info(f'Federate {self.name} entered executing mode. Start simulation at datetime: {self.start_time} - Stop time: {self.stop_time}')
         self.logger.info(f'Federate will perform a total number of steps: {self.stop_time}, with a realWolrd frequency of: {self.real_period} s and a simulation frequency of {self.time_period}')
         self.time_granted = 0.0
         self.ts = 0
 
-        self._publish_init_state()  # publish initial state before starting the simulation loop, this is useful for the other federates to receive the initial conditions if needed
         self._enforce_startup_input_sync()
         # TODO: unclear whether the first time-advance request should target step 0 or step 1 (self.ts starts at 0)
 
@@ -731,8 +737,13 @@ class BaseFederate():
             return list(self.startup_sync.required_inputs)
         entity = next((e for e in self.entities if e['id'] == entity_id), None)
         if entity and hasattr(entity['object'], 'state') and hasattr(entity['object'].state, 'inputs'):
-            return list(entity['object'].state.inputs.keys())
-        return [sub['subid'].name.split('/')[-1] for sub in self.subs if sub['entity_name'] == entity_id]
+            names = list(entity['object'].state.inputs.keys())
+        else:
+            names = [sub['subid'].name.split('/')[-1] for sub in self.subs if sub['entity_name'] == entity_id]
+        # An RL action has no value before the agent's first step: not a startup requirement.
+        actions = {sub['subid'].name.split('/')[-1] for sub in self.subs if sub['entity_name'] == entity_id
+                   and sub.get('targets') and all(t.startswith(RL_AGENT_PREFIX) for t in sub['targets'])}
+        return [n for n in names if n not in actions]
 
     def _get_missing_required_inputs(self):
         missing = {}

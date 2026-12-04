@@ -217,3 +217,14 @@ at the first mismatch. Detail and checks: `docs/future_and_TODOs/fmu_horizon_and
 `run_scenario` kills the process group on `PER_SCENARIO_TIMEOUT`, but `helics_broker` and `federate_launcher.py` children
 survive and keep their ports. The following scenarios then fail with "Unable to connect to broker" (seen 2026-12-04: six
 FMU timeouts without `energyplus` on `PATH` poisoned the later COMBOs). Check `ps` for orphans after any timeout.
+
+## 27. Digital twin: a federate fed by an external source aborts at startup under the default `startup_sync`  (LOW)
+
+At startup every federate checks that its inputs already hold a real value, and by default (`error`) it stops if one does not.
+A federate fed by an `interface` federate from an external source (e.g. an MQTT sensor, bridge `scope: input`, `mode: replace`)
+has no value yet at that moment: the first message has not arrived, and the interface federate has no initial value to publish.
+The input still holds HELICS' "never written" marker (`-1e49`), so the run stops before the first step.
+Workaround: give that subscriber an explicit `startup_sync` with `missing_inputs_policy: warn` and `invalid_inputs_policy: warn`
+(see `src/scenarios/m5_bk4_demo_b_digital_twin.yaml`). Proper fix (not done): a configurable initial value in the `interface`
+federate's bridges, published in initializing mode. Unclear why `m3_interface_inbound_smoke_test` (bridge `mode: passthrough`)
+does not hit it: not investigated.

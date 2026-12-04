@@ -75,11 +75,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -95,11 +95,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -115,11 +115,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -135,11 +135,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -163,11 +163,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -183,11 +183,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -203,11 +203,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -223,11 +223,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -23735,11 +23735,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -23828,11 +23828,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -23856,11 +23856,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -23931,11 +23931,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -23959,11 +23959,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -24034,11 +24034,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -24077,11 +24077,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -24165,11 +24165,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -24189,11 +24189,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -24259,11 +24259,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -24347,11 +24347,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -24371,11 +24371,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -24451,11 +24451,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -24557,11 +24557,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -24581,11 +24581,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -24643,11 +24643,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -24731,11 +24731,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -24755,11 +24755,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -25070,11 +25070,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25142,11 +25142,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25212,11 +25212,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25236,11 +25236,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -25315,11 +25315,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25386,11 +25386,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25455,11 +25455,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25479,11 +25479,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -25559,11 +25559,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25631,11 +25631,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25701,11 +25701,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25725,11 +25725,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -25908,11 +25908,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25938,11 +25938,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -25968,11 +25968,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -26007,11 +26007,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -26027,11 +26027,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -26055,11 +26055,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -26075,11 +26075,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -26120,11 +26120,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -26182,11 +26182,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -26254,11 +26254,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -26324,11 +26324,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -26348,11 +26348,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -26395,7 +26395,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -26727,7 +26727,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -27013,7 +27013,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -27278,7 +27278,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -27579,7 +27579,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -27844,7 +27844,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -28109,7 +28109,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -29135,11 +29135,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -29206,11 +29206,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -29275,11 +29275,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -29299,11 +29299,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -29378,11 +29378,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -29449,11 +29449,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -29518,11 +29518,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -29542,11 +29542,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -29621,11 +29621,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -29692,11 +29692,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -29761,11 +29761,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -29785,11 +29785,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -29864,11 +29864,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -29935,11 +29935,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30004,11 +30004,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30028,11 +30028,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -30090,11 +30090,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30144,11 +30144,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30196,11 +30196,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30220,11 +30220,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -30282,11 +30282,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30336,11 +30336,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30388,11 +30388,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30412,11 +30412,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -30474,11 +30474,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30528,11 +30528,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30580,11 +30580,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30604,11 +30604,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -30666,11 +30666,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30720,11 +30720,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30772,11 +30772,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30796,11 +30796,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -30876,11 +30876,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -30948,11 +30948,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31018,11 +31018,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31042,11 +31042,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -31122,11 +31122,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31194,11 +31194,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31264,11 +31264,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31288,11 +31288,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -31368,11 +31368,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31440,11 +31440,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31510,11 +31510,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31534,11 +31534,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -31614,11 +31614,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31686,11 +31686,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31756,11 +31756,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31780,11 +31780,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -31859,11 +31859,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31930,11 +31930,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -31999,11 +31999,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32023,11 +32023,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -32102,11 +32102,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32173,11 +32173,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32242,11 +32242,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32266,11 +32266,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -32345,11 +32345,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32416,11 +32416,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32485,11 +32485,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32509,11 +32509,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -32571,11 +32571,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32659,11 +32659,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32683,11 +32683,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -32737,11 +32737,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32825,11 +32825,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32849,11 +32849,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -32903,11 +32903,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -32991,11 +32991,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33015,11 +33015,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -33069,11 +33069,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33157,11 +33157,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33181,11 +33181,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -33220,11 +33220,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33240,11 +33240,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33260,11 +33260,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33280,11 +33280,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33300,11 +33300,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33320,11 +33320,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33348,11 +33348,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33368,11 +33368,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33388,11 +33388,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33408,11 +33408,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33428,11 +33428,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33448,11 +33448,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33476,11 +33476,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33496,11 +33496,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33516,11 +33516,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33536,11 +33536,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33556,11 +33556,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33576,11 +33576,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33747,7 +33747,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -33926,11 +33926,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33946,11 +33946,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33966,11 +33966,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -33986,11 +33986,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34014,11 +34014,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34034,11 +34034,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34054,11 +34054,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34074,11 +34074,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34102,11 +34102,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34122,11 +34122,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34142,11 +34142,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34162,11 +34162,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34190,11 +34190,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34210,11 +34210,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34230,11 +34230,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34250,11 +34250,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34278,11 +34278,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34298,11 +34298,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34318,11 +34318,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34338,11 +34338,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34366,11 +34366,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34386,11 +34386,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34406,11 +34406,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34426,11 +34426,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34454,11 +34454,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34474,11 +34474,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34494,11 +34494,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34514,11 +34514,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34542,11 +34542,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34562,11 +34562,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34582,11 +34582,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34602,11 +34602,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34630,11 +34630,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34650,11 +34650,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34670,11 +34670,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34690,11 +34690,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34718,11 +34718,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34738,11 +34738,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34758,11 +34758,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -34778,11 +34778,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -35327,11 +35327,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -35398,11 +35398,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -35467,11 +35467,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -35491,11 +35491,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -35571,11 +35571,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -35643,11 +35643,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -35713,11 +35713,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -35737,11 +35737,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -59052,11 +59052,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -59157,11 +59157,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -59181,11 +59181,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -59236,7 +59236,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -59395,7 +59395,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -59506,7 +59506,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -59526,7 +59526,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -59554,7 +59554,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -59750,7 +59750,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -59946,11 +59946,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -59991,11 +59991,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60020,11 +60020,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60048,11 +60048,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60123,11 +60123,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60151,11 +60151,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60171,11 +60171,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60212,11 +60212,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60260,11 +60260,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60288,11 +60288,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60363,11 +60363,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60391,11 +60391,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60411,11 +60411,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60431,11 +60431,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60478,11 +60478,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60498,11 +60498,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60545,11 +60545,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60565,11 +60565,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60585,11 +60585,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60632,11 +60632,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60652,11 +60652,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60672,11 +60672,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60719,11 +60719,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60739,11 +60739,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60759,11 +60759,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60806,11 +60806,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60826,11 +60826,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60846,11 +60846,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60893,11 +60893,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60913,11 +60913,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -60960,11 +60960,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -61027,7 +61027,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61055,7 +61055,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61083,7 +61083,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61111,7 +61111,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61139,7 +61139,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61167,7 +61167,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61278,7 +61278,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61306,7 +61306,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61336,7 +61336,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61364,7 +61364,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61394,7 +61394,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61455,7 +61455,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -61463,7 +61463,6 @@
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
-      "Battery_power",
       "P_load",
       "PV_power"
      ]
@@ -62108,7 +62107,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -62452,11 +62451,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -62504,11 +62503,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -62536,11 +62535,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -62632,11 +62631,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -62685,11 +62684,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -62726,11 +62725,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -62829,11 +62828,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -62861,11 +62860,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -62948,11 +62947,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -62980,11 +62979,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -63067,11 +63066,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -63099,11 +63098,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -63154,11 +63153,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -63174,11 +63173,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -63227,11 +63226,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -63272,11 +63271,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -63333,11 +63332,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -63365,11 +63364,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -63452,11 +63451,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -63484,11 +63483,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": [
@@ -63539,7 +63538,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63567,7 +63566,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63595,7 +63594,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63623,7 +63622,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63651,7 +63650,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63679,7 +63678,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63790,7 +63789,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63818,7 +63817,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63846,7 +63845,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63874,7 +63873,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63902,7 +63901,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63930,7 +63929,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -63958,7 +63957,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -64069,7 +64068,7 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
@@ -64233,11 +64232,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64253,11 +64252,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64292,11 +64291,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64331,11 +64330,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64361,11 +64360,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64400,11 +64399,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64420,11 +64419,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64440,11 +64439,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64479,11 +64478,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64509,11 +64508,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64539,11 +64538,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64713,11 +64712,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64733,11 +64732,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64772,11 +64771,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64811,11 +64810,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64841,11 +64840,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64880,11 +64879,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64900,11 +64899,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64920,11 +64919,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64959,11 +64958,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -64989,11 +64988,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null
@@ -65019,11 +65018,11 @@
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
-     "invalid_inputs_policy": "warn",
+     "invalid_inputs_policy": "error",
      "invalid_numeric_sentinels": [
       -1e+49
      ],
-     "missing_inputs_policy": "warn",
+     "missing_inputs_policy": "error",
      "require_finite_numeric": true,
      "require_updated_inputs": true,
      "required_inputs": null

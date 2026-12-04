@@ -96,3 +96,24 @@ The other three (`bui_hp_SAC`, `pv_batt_SAC`, `cs_s2_reset_rolling`) were real: 
 **Rejected:** (a) shrink `train_frequency`/`prefill_steps` in `_shorten` only (real configs with a non-multiple would still crash); (c) reject at parse time (a legal SB3 config becomes an error).
 
 **Result (2026-12-04):** clean full run with `energyplus` on `PATH` and no orphans: 56 PASS, 0 FAIL, 2 xfail (known). pytest alone (final tree): 865 passed / 5 skipped.
+
+
+## S7 — strict startup sync (2026-12-04)
+
+**What.** `StartupSyncConfig.missing_inputs_policy` / `invalid_inputs_policy` now default to `"error"` (`config_dataclasses.py`). `BaseFederate.run` enters initializing mode, publishes `init_state`, then enters executing mode (before: executing mode first). `_required_input_names` leaves out inputs fed only by `rl_agent/...` (`sub['targets']` is now kept by `_register_connections`; `RL_AGENT_PREFIX`). `rl_setup` builds the agent's `startup_sync` from a deep copy of the scenario `default_startup_sync` plus `required_inputs` (before: class defaults, so the scenario default was ignored). Tests: `tests/test_startup_sync_s7.py` (written red first).
+
+**Why.** Premise of the plan (§1.12.7) measured, not assumed: two inproc HELICS federates both publishing 42.0 and force-reading the peer — published after `EnterExecutingMode` the reader gets `(updated=False, -1e49)`, published in initializing mode `(True, 42.0)`. With `error` and the old order nearly every scenario would have died at startup on a check that was only noise; the old logs already showed `invalid_sentinel` warnings on peer-fed inputs (`sync_delay_probe`, `cs_s0_baseline`, `bui0_*`). The one genuinely unfillable input is an RL action (the agent publishes nothing before its first step): confirmed by a single run of `rl_boundary_probe` under `error` (only `spring_federate.force` failed).
+
+**Behaviour not changed.** The startup force-read still writes the sentinel into `self.inputs` of an RL-action input (as before); only the alarm is gone. The reset path (`_publish_init_state` in `reset`) is untouched. Scenarios with an explicit `default_startup_sync: warn` (46) keep `warn`; their removal is S8. A per-federate `startup_sync` block still does not inherit the scenario default (omitted keys → `error`).
+
+**Alternatives rejected.** (A) the agent publishes an initial action (changes k=0 physics, needs a source value); disabling `startup_sync` on controlled federates (loses all checks there); inferring required inputs from subscriptions only (touches every scenario).
+
+**Single runs under `error`** (one at a time, no orphans): `rl_boundary_probe`, `sync_delay_probe`, `sync_parallel_probe`, `simple_test` pass, their post-checks included.
+
+**Regression suite under `error`** (2026-12-04, 54 PASS / 2 FAIL / 2 xfail on the first run; all FMU/EnergyPlus scenarios pass). The two failures were inputs really unavailable at startup, fixed in the YAML and rerun alone (PASS):
+- `pv_batt_DQN`: an explicit `required_inputs` listed the RL action `Battery_power` (explicit lists are respected, the action filter only applies to implicit ones); removed from the list.
+- `m5_bk4_demo_b_digital_twin`: `force`/`disturbance` come from real MQTT sensors through an `interface` federate, which has no initial value; `spring_federate` gets an explicit `warn` block. A configurable initial value in the interface federate is a possible follow-up (changes the interface API, out of S7).
+
+Of the 55 suite scenarios (`SCENARIOS` + `COMBOS`, all in the golden), 38 run only with `error` and 17 carry at least one explicit `warn` (including `m5_bk4_demo_b_digital_twin` after the fix), so those 17 do not exercise the new default.
+
+**Not verified.** Full suite rerun after the two YAML fixes: 56 PASS / 0 FAIL / 2 xfail, no orphans; golden regenerated with the slow entries too. Not verified: whether the plant's first-window ticks (force = sentinel) reach the stored episode data — believed erased by the window reset, not read through.

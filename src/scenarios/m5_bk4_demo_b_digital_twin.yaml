@@ -39,6 +39,11 @@ federations:
         core_name: "fed1"
         core_type: "zmq"
 
+        # force/disturbance come from real MQTT sensors (interface federate): nothing exists at startup
+        startup_sync:
+          missing_inputs_policy: "warn"
+          invalid_inputs_policy: "warn"
+
         timing_configs:
           real_period: 1
 

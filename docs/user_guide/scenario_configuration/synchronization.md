@@ -91,21 +91,22 @@ See `src/scenarios/sync_manual_offsets_test.yaml`.
 
 ## Mechanism 2 — Startup input synchronization (`startup_sync`)
 
-This is a one-shot check that runs inside each federate **once**, after all federates have entered executing mode (the HELICS collective barrier) and after each federate has published its `init_state` outputs. Its purpose is narrow: confirm that the federate's input buffer is populated and valid before the first `_step()` call.
+This is a one-shot check that runs inside each federate **once**, after the HELICS barrier. Its purpose is narrow: confirm that the federate's input buffer is populated and valid before the first `_step()` call.
 
 It does **not** use time offsets, does not retry, and has no effect on the ordering of subsequent steps. Those are handled entirely by the offset mechanism above.
 
 ### Execution order at startup
 
 ```
-helicsFederateEnterExecutingMode()   ← HELICS barrier: all federates block here until all are ready
-_publish_init_state()                ← every federate pushes its declared init_state onto the bus
-_enforce_startup_input_sync()        ← one-shot input validity check
-                                        ↓
-                                     while ts < stop_time:   ← normal simulation loop begins
+helicsFederateEnterInitializingMode()  ← federate registered, nothing delivered yet
+_publish_init_state()                  ← every federate pushes its declared init_state onto the bus
+helicsFederateEnterExecutingMode()     ← HELICS barrier: published values are delivered to every peer
+_enforce_startup_input_sync()          ← one-shot input validity check
+                                          ↓
+                                       while ts < stop_time:   ← normal simulation loop begins
 ```
 
-The barrier + `_publish_init_state()` sequence is what makes the check viable: by the time any federate calls `_enforce_startup_input_sync`, all upstream federates have already published their initial values.
+Publishing **before** `EnterExecutingMode` is what makes the check viable: HELICS delivers values published in initializing mode at the barrier, whereas a value published after it only arrives with the next time grant (the check would read the `-1e49` sentinel). Both behaviours are pinned in `tests/test_startup_sync_s7.py`.
 
 ### What it checks
 
@@ -130,9 +131,11 @@ The barrier + `_publish_init_state()` sequence is what makes the check viable: b
 
 Each failure type has an independent policy:
 
-- `"error"` — raises `RuntimeError`, kills the federate process
+- `"error"` (**default**) — raises `RuntimeError`, kills the federate process
 - `"warn"` — logs a warning and continues into the simulation loop
 - `"ignore"` — logs at INFO level and continues
+
+Both policies default to `"error"`. Any other string is treated as `"error"`.
 
 ### YAML configuration
 
@@ -146,8 +149,8 @@ synchronization:
     require_updated_inputs: true
     require_finite_numeric: true
     invalid_numeric_sentinels: [-1.0e49]
-    missing_inputs_policy: "warn"   # "error" | "warn" | "ignore"
-    invalid_inputs_policy: "warn"
+    missing_inputs_policy: "error"   # "error" (default) | "warn" | "ignore"
+    invalid_inputs_policy: "error"
 ```
 
 Per-federate override (inside any `federate_configs` entry):
@@ -159,7 +162,11 @@ federate_configs:
       enabled: false    # disable entirely for this federate
 ```
 
-The RL agent federate (injected at runtime by `ScenarioManager`) automatically receives a `startup_sync` with `required_inputs` set to its full observation list, ensuring it never starts a training episode before all observation sources have published.
+A per-federate `startup_sync` block does **not** inherit the scenario default: keys it omits take the class defaults (`error`).
+
+The RL agent federate (injected at runtime by `ScenarioManager`) receives a copy of `default_startup_sync` with `required_inputs` set to its full observation list, ensuring it never starts a training episode before all observation sources have published.
+
+**RL actions are not startup requirements.** An input that is fed only by the RL agent (`rl_agent/<action>`) has no value before the agent's first step, so it is left out of the inferred required inputs of the controlled federate (its other inputs stay checked). An explicit `startup_sync.required_inputs` is used as written.
 
 ---
 

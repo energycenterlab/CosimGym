@@ -72,6 +72,13 @@ federate_configs:
   the external value (no message on the bridge's topic) restores the federate's own computed
   behavior on the next step — no separate "disable" mechanism needed.
 
+**Startup sync.** A federate subscribing to an `input` bridge fed by an external source (MQTT sensor)
+has no value until the first message arrives, and the interface federate publishes no initial value. Under
+the default `startup_sync` policy (`error`, see [Synchronization](scenario_configuration/synchronization.md))
+that subscriber aborts at startup with an invalid-sentinel error. Give it an explicit
+`startup_sync: {missing_inputs_policy: warn, invalid_inputs_policy: warn}` (example:
+`m5_bk4_demo_b_digital_twin`).
+
 ## The BK4 pattern: config-only sim-to-real
 
 Because HELICS treats a physics-model federate and an interface federate identically — both just

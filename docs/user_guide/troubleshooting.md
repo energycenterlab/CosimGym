@@ -54,9 +54,9 @@ EnergyPlus FMUs create these runtime working directories. They are git-ignored (
 
 If two federates subscribe to each other at the same step, the default `synchronization.cycles: auto_break` breaks the loop itself (one WARNING per arc, details in `execution_plan.json`). With `cycles: error` a `RuntimeError` describes the cycle instead; break it by marking one subscription `causality: "next_step"`. See [Synchronization & Causality](scenario_configuration/synchronization.md).
 
-## Startup-sync warnings about missing or invalid inputs
+## Startup-sync errors about missing or invalid inputs
 
-A federate's inputs were not populated before its first step (often a stale `-1.0e49` HELICS default, or an upstream federate that hasn't published). Check the wiring of `subscribes.targets`, and review `startup_sync` policy. See [Synchronization & Causality](scenario_configuration/synchronization.md).
+By default (`error`) the federate stops at startup when a required input is missing or invalid. A federate's inputs were not populated before its first step (often a stale `-1.0e49` HELICS default, or an upstream federate that hasn't published). Check the wiring of `subscribes.targets`, and review `startup_sync` policy. See [Synchronization & Causality](scenario_configuration/synchronization.md).
 
 ## `TypeError: main() got an unexpected keyword argument 'enable_progress_bar'`
 

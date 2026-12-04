@@ -96,8 +96,8 @@ class StartupSyncConfig(BaseModel):
     require_updated_inputs: bool = True
     require_finite_numeric: bool = True
     invalid_numeric_sentinels: Optional[List[float]] = Field(default_factory=lambda: [-1e49])
-    missing_inputs_policy: str = "warn"
-    invalid_inputs_policy: str = "warn"
+    missing_inputs_policy: str = "error"
+    invalid_inputs_policy: str = "error"
     required_inputs: Optional[List[str]] = None
 
 
