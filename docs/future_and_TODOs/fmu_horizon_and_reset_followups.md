@@ -70,3 +70,14 @@ fill `state.outputs` for the new `rel_ts` before the publish.
 `user_defined.fmu_engine: energyplus` is set by hand (`fmu_catalog_register.py --engine`). The
 register script could read `generationTool` from `modelDescription.xml`
 (`idf-to-fmu-export-prep-*` for EnergyPlus) and set it automatically.
+
+---
+
+## RL reset windows (S6b) — to verify on real plants (Known Issues §25)
+
+The reset window is exact on the spring/probe models. Open checks, in order of risk:
+
+1. **FMU / EnergyPlus plant with windows**: frozen ticks do not step, so `rel_ts` and `_fmi_start_time = offset + horizon_pos_s(rel_ts)` should stay consistent (regression suite: `bui0_setpoint_DQN/_rolling/_SAC` and `bui0_heatingpower_DQN` pass with windows on a trimmed episode count, 2026-12-04; a full-length run is still open). Run `bui0_heatingpower_DQN` / `cs_s5_fmu` and check the first stepped tick after a window.
+2. **`InterfaceFederate`** inherits `run()` and therefore the windows; no test.
+3. **Hard grant guard**: grant ≠ planned time now raises (before: one warning). Run the RL corpus (not only the 43 planned ones) and list the scenarios that fail.
+4. **Plant faster than the agent**: the plant-row formula `(e·(L+W)+k)·Pa/P` in `rl.md` is unverified; a multi-rate probe with `P < Pa` would confirm it.

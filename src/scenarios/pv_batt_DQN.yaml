@@ -63,7 +63,6 @@ reinforcement_learning_config:
         bins: 100
     reward: models.model_catalog.RL_agents.reward_functions.soc_reward
     reset:
-      force_defaults: true
       mode: rolling
       rolling_window: 1
   agent:

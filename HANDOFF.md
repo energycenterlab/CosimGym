@@ -3,48 +3,53 @@
 State of the last session, for the next one. Rewritten every session — do not append.
 Rules that govern this file live in `CLAUDE.md` → **Working Rules**. Read that first.
 
-## Goal (session 2026-12-03, `eclab-cloud1`)
+## Goal (session 2026-12-04, `eclab-cloud1`)
 
-Phase **S6** of `docs/changes_reports/synchronization_semantics_plan.md`: `RL_Federate` aligned to the new sync semantics. Only S6.
+Close phase **S6b** (episode-boundary RL reset windows): run the regression suite, triage the failures, fix what is real. Nothing is committed (S6, S6b-A/B/C/D all uncommitted). Next phase in the plan: S7.
 
 ## Current progress
 
-Branch `ScenarioManager-refactoring` (HEAD `edd29ba` = S5). S6 **implemented, NOT committed** (the author commits). Plan: S6 ticked with Esito (Italian); new phase **S6b** added (not started). Code graph rebuilt after the last edits.
-- Full pytest (`GOLDEN_SLOW=1`, final tree): **820 passed, 2 skipped** (S5 baseline 765 + 55 new).
-- **Regression suite NOT run** (needs the author's go-ahead). `bui0_heatingpower_DQN` — the only scenario whose runtime wiring changed — has not been run end-to-end after the `RL_Federate` edits; pytest covers the planner only. Run at least the RL entries before committing/merging.
-- Runtime check done only on `smoke_rl_dqn` (one run, HEAD vs tree identical).
-
-### Done
-- `config_dataclasses.py`: `EnvironmentConfig.exchange: Literal['auto','manual'] = 'auto'`.
-- `sync_planner.py`: `_enforce_rl_exchange` (auto: rewrites only arcs next to the agent — action→`same_step`, response obs→`next_step`; origin `rl_enforced`), `_validate_rl_latency` (0-1 BFS; every *response* obs must have d = 1, else `ValueError` with path; slow response producer = error; *context* obs as declared), `rl-entry` head in `_cycle_order`, `rl` block in `execution_plan.json` (`exchange`, per obs `kind`/`action_latency`), new text for RL under `parallel` (still refused).
-- `RL_Federate.py`: `_inputs_to_observations` without `use_staged_next_step`. `BaseFederate.py`: dead `staged_value` removed.
-- Docs: `rl.md` (new `exchange` section + limitation row), `rl_integration.md` (timing section), `synchronization.md` (`rl_enforced`), `KNOWN_ISSUES.md` §22 reworded, §23 (intrinsic delays), §24 (first transition of every episode), `docs/changes_reports/synchronization_semantics_changes.md` (S6 section), type-3: `docs/future_and_TODOs/rl_parallel_hybrid_plan.md`, `rl_delayed_mdp_followups.md`, `rl_episode_boundary_plan.md` (evidence included).
-- Corpus of 43 RL scenarios planned on HEAD vs tree: only `bui0_heatingpower_DQN` changes. **`HeatingLoadTarget` went from `same_step` to `next_step`** (producer `building_federate`, a *response* observation): this changes what that MDP observes; the author was told in chat.
-- Perf (no tracemalloc, alternating HEAD/tree, planner n=3000): RL-free 0.11–0.15 s both, 179 MB (no regression). With one RL node: HEAD 0.11–0.13 s vs tree 0.22–0.33 s (reachability BFS; still sub-second). Script: scratchpad `perf_s6.py`.
-
-### `tests/` diff
-- NEW `tests/test_sync_planner_s6.py` (55 tests).
-- `tests/test_sync_planner_s2.py` (**approved by the author**): `test_corpus_auto_break_matches_handwritten_next_step` counts origins `auto_break` + `rl_enforced`; `test_rl_agent_goes_first_so_observations_are_broken` now expects `broken == []` and `('next_step','rl_enforced')` on `agent.obs`; new helper `sub_origin`. No assertion weakened otherwise.
-- `tests/scenario_manager_golden.json` (**approved**): only the `bui0_heatingpower_DQN` entry, 4 lines added / 4 removed.
-
-### Hunk map for `git add -p`
-- `src/core/orchestration/sync_planner.py`: `__init__` (`_rl_entries`, `_rl_report`); `_scenario_setup_timing_vars` sequential branch; `_rl_nodes`/`_exchange`/`_enforce_rl_exchange`/`_validate_rl_latency`; `_cycle_order` `rl-entry`; `_plan_parallel` reason text; `_build_execution_plan` `rl` block.
-- `src/utils/config_dataclasses.py`: 1 field. `src/core/RL_Federate.py`: `_inputs_to_observations` + call in `step`. `src/core/BaseFederate.py`: `_receive_inputs` (`staged_value`).
-- Tests as above; docs as listed above.
+- **Final: full suite 56 PASS / 0 FAIL / 2 xfail (clean run, EXIT 0). S6b ticked `[x]`, "Esito S6b" written, §25 trimmed.** Only the commit remains.
+- First suite run: 44 PASS / 12 FAIL / 2 xfail. Triage:
+  - **6 FMU "SLOW >240s"**: my mistake, `energyplus` 23.1.0 was not on PATH.
+  - **3 "Unable to connect to broker"** (`pv_batt_DQN`, `multi_building_grid_test`, `combo_scheme_parallel_dist`): orphan `helics_broker` / `federate_launcher.py` left by those timeouts (`killpg` does not reach them). KNOWN_ISSUES §26.
+  - **3 SAC** (`bui_hp_SAC`, `pv_batt_SAC`, `cs_s2_reset_rolling`): real. `_shorten` gives `total_steps`≈40 vs `train_frequency: 100`, SB3 fills the whole rollout, the S6b guard raises "step() without a reset()".
+- Rerun of the 12 with the right PATH: 9 pass; the 3 SAC pass after the fix below. Full clean suite afterwards: 56 PASS / 0 FAIL / 2 xfail.
+- **Fix (user chose option b):** `BestEpisodeCheckpointCallback` in `src/models/model_catalog/RL_agents/rl_simple_SACsb3.py` returns False once `num_timesteps >= total_steps`, **only mid-rollout** (`num_collected_steps < train_freq`). Verified in SB3 source: `callback.on_step()` runs before `_store_transition`, and `learn()` breaks before `train()` on False, so stopping on an exact multiple would drop the last transition and update. Episode-unit `train_freq` keeps the plain stop.
+- New `tests/test_sac_callback_schedule.py` (3 tests: mid-rollout stop, exact multiple, no schedule).
+- Docs: KNOWN_ISSUES §26 added (suite leak); §27 added then deleted (fixed). Changes report: new "S6b part D". §25 trimmed; plan S6b ticked `[x]` with "Esito S6b".
+- pytest (alone, final tree): 865 passed / 5 skipped.
 
 ## What worked
-- Planner-side enforcement + validator (corpus-checked) instead of runtime staging.
-- Red-first tests with the `sm_harness` synthetic RL (`federate_extra={'agent': {'type': 'rl'}}`).
 
-## What did not work / notes
-- Dump script running the real `_setup_scenario` created 43 placeholder dirs `results|logs/<scenario>/xxxxxxxxxxxxxxx` (deleted). Override `m._setup_classic_scenario = m._scenario_setup_timing_vars` instead.
-- 43 S2 test failures after the first full pytest: only the origin label (`rl_enforced` vs `auto_break`); fixed by updating assertions with approval.
-- Do not read `after_k` of the agent against the spring row k: the storage files are offset by one row (spring `force[k-1] == 7.5*a_k` for 39/39 rows). A naive post-check reports a false d = 2.
-- Never run the regression suite and pytest together (`_regr_*.yaml`).
-- Leftover run dirs `results/smoke_rl_dqn/20261203_121210` and `logs/...` (gitignored): kept as evidence for S6b; delete when no longer needed.
+- PATH for runs: `PATH=/opt/conda/envs/cosim_gym/bin:$HOME/.cosimgym/energyplus/23.1.0:$PATH`.
+- Rerunning scenarios one by one via `run_scenario` from `tests/regression_suite.py` with an orphan count (`ps -eo args | grep -E '[h]elics_broker|[f]ederate_launcher.py'`) after each.
+- Killing orphans by PID (`ps | awk | xargs kill`); `pkill -f` matched its own shell (exit 144).
 
-## Open / next steps
-1. Author: review and commit S6. Decide on running the regression suite (RL entries at least) before merge.
-2. **S6b** (next, own session): probe-first fix of the first transition of each episode — `docs/future_and_TODOs/rl_episode_boundary_plan.md`, KNOWN_ISSUES §24. Not done in S6 and promised-but-missing as a consequence: the `KNOWN_FAIL` for k = 0 and the RL regression scenario/combo in `tests/regression_suite.py` (they need the probe).
-3. Then S7. Follow-ups (type-3): RL hybrid parallel, delayed-MDP compensation.
-4. Residual: graphify docs graph not updated (docs changed in S2–S6); KNOWN_ISSUES §17, §21.
+## What did not work / do not retry
+
+- Option (a) shrinking `train_frequency` in `_shorten` and (c) parse-time rejection: rejected, see changes report part D.
+- A plain `num_timesteps >= total_steps` stop: loses the last transition/update on exact multiples.
+- `python` is not on PATH without the conda prefix. `Grep` tool unavailable: use `grep` via Bash. Do not grep `src/.env` (denied).
+
+## `tests/` diff (vs HEAD)
+
+- NEW: `test_reset_timeline.py` (7), `test_reset_runtime.py` (12), `test_sync_planner_s6b.py` (9), `test_rl_boundary_check.py` (6), `test_sac_callback_schedule.py` (3).
+- Modified: `scenario_manager_golden.json`, `test_scenario_manager_golden.py`, `test_scenario_manager_rl_setup.py`, `regression_suite.py` (`rl_boundary_probe` scenario, `rl_boundary_probe_multirate` COMBO, `POST_CHECK` = `(module, func, kwargs)`). `_shorten` and `KNOWN_FAIL` untouched.
+
+## `git add -p` hunk map (nothing committed)
+
+S6b-B/C/D = `reset_timeline.py`; `BaseFederate.py` (all); `RL_Federate.py` (all); `rl_setup.py` (FedFlags); `sync_planner.py` last hunk in `_attach_reset_schedule`; `rl_simple_DQN.py`; **`rl_simple_SACsb3.py` (all, part D)**; `rl_scripted_probe.py`; `sync_probe.py`; `catalog.yaml` (rl_scripted_probe + t_rel); both probe YAMLs; `pv_batt_*.yaml`; the 5 new test files + golden + regression_suite; docs (`rl.md`, `rl_integration.md`, `KNOWN_ISSUES.md`, changes report, plan, deleted boundary plan). `ScenarioManager.py` (1 line) and the S6b-A planner hunks belong to A.
+
+## Notes
+
+- Awaiting approval (from before): golden regeneration of `rl_boundary_probe_multirate` (+8 lines, `t_rel`).
+- Redis catalog has `sync_probe.t_rel`: other machines must reload it (`catalog_loader.py`).
+- Auto-mode blocks `rm -rf`: delete by hand leftovers `results/`, `logs/` of `rl_boundary_probe*`, `smoke_rl_dqn`, `simple_test_SACsb3`, `simple_test_rllib` if present.
+- `docs/` changed (KNOWN_ISSUES, changes report): update graphify only if asked.
+
+## Next steps
+
+1. (DONE) Full suite green; docs closed.
+2. Propose to the user (do not run) the commit in A/B/C/D hunk-map order. Pending from the user: approval of the `rl_boundary_probe_multirate` golden regeneration; hand-delete run leftovers `results/`, `logs/` (see Notes).
+3. Then S7 (startup sync, default policies `error`). The YAML schema migration is S8, not S6b.

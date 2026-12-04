@@ -20,12 +20,12 @@ EXPECTED = {
         subs=[('position', ['spring_federate.0/position'], 'next_step'),
               ('velocity', ['spring_federate.0/velocity'], 'next_step'),
               ('acceleration', ['spring_federate.0/acceleration'], 'next_step')],
-        end='2024-01-02T03:48:20', rl_config={'spring_federate': {'reset_type': 'full', 'episode_length': 100, 'reset_period': 100}}),
+        end='2024-01-02T04:05:01', rl_config={'spring_federate': {'reset_type': 'full', 'episode_length': 100, 'reset_period': 100}}),
     'bui_hp_DQN': dict(
         rl_period=60, agent_offset=0.1, required=['T_ext', 'T_indoor'],
         action=('federation_1', 'heatpump', 'modulation', ['rl_agent/modulation']),
         subs=[('T_ext', ['weather.0/T_ext'], 'same_step'), ('T_indoor', ['building.0/T_indoor'], 'next_step')],
-        end='2024-07-21T00:00:00',
+        end='2024-07-21T01:41:00',
         rl_config={n: {'reset_type': 'full', 'episode_length': 2880, 'reset_period': 2880}
                    for n in ('weather', 'heatpump', 'building')}),
     'bui0_setpoint_DQN': dict(
@@ -33,7 +33,7 @@ EXPECTED = {
         action=('federation_1', 'building_federate', 'ZoneSetPoint', ['rl_agent/ZoneSetPoint']),
         subs=[('TBuilding', ['building_federate.0/TBuilding'], 'next_step'),
               ('ZoneSetPoint', ['feeder_federate.0/ZoneSetPoint'], 'same_step')],
-        end='2026-09-28T00:00:00',
+        end='2026-09-28T00:10:00',
         rl_config={n: {'reset_type': 'none', 'episode_length': 144} for n in ('feeder_federate', 'building_federate')}),
 }
 
@@ -89,4 +89,5 @@ def test_physical_federates_get_rl_config_in_their_ticks(setup):
     assert set(got) == set(exp['rl_config'])
     for n, want in exp['rl_config'].items():
         assert got[n]['mode'] == 'train' and {k: got[n][k] for k in want} == want
-    assert getattr(cfg.federations['rl_federation'].federate_configs['rl_agent'], 'rl_config', None) is None
+    # S6b: the agent gets only the window length (it cannot compute W); everything else lives in the TrainTestConfig
+    assert list(cfg.federations['rl_federation'].federate_configs['rl_agent'].rl_config) == ['reset_schedule']

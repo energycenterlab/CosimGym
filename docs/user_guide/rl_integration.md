@@ -67,7 +67,7 @@ means subclassing `RLAgent` and adding a `catalog.yaml` entry — not rewriting 
 
 ## Timing of action and observation
 
-The platform guarantees tick-level causality: the observation that follows action `a_k` shows its effect one agent tick later, never earlier and never two ticks later — except the first transition of each episode ([Known Issues §24](../KNOWN_ISSUES.md)) (`environment.exchange`, see [RL Configuration](scenario_configuration/rl.md#exchange)). What the observed output *means* physically (e.g. an acceleration that responds to the force with its own dynamics) belongs to the model, not to the platform.
+The platform guarantees tick-level causality: the observation that follows action `a_k` shows its effect one agent tick later, never earlier and never two ticks later (`environment.exchange`, see [RL Configuration](scenario_configuration/rl.md#exchange)), **including the first and the last transition of every episode**: each reset has its own *reset window* of `W` agent periods in which the plant is frozen at `init_state` ([reset window](scenario_configuration/rl.md#reset), not to be confused with `rolling_window`). What the observed output *means* physically (e.g. an acceleration that responds to the force with its own dynamics) belongs to the model, not to the platform.
 
 ## Understanding Episode Logic & Resets
 
@@ -80,4 +80,6 @@ environment:
     rolling_window: 96     # required when mode == rolling
 ```
 
-With **`mode: rolling`** the agent treats the scenario as one long timeline: each reset moves every model to the start of the *next* window (`reset_count × rolling_window` ticks), so episodes cover new data. `mode: full` rewinds every model to tick 0 (same initial state each episode); `mode: none` never resets. Both `full` and `rolling` go through each model's own reset, so an FMU slave is re-instantiated in either case (see [FMU Models](fmu_models.md)). 
+With **`mode: rolling`** the agent treats the scenario as one long timeline: each reset moves every model to the start of the *next rolling window* (`reset_count × rolling_window` ticks), so episodes cover new data. `mode: full` rewinds every model to tick 0 (same initial state each episode); `mode: none` never resets. Both `full` and `rolling` go through each model's own reset, so an FMU slave is re-instantiated in either case (see [FMU Models](fmu_models.md)). 
+
+**What a reset costs in time.** Each `reset()` consumes a reset window of `W` agent periods (`W·Pa = lcm` of the agent period and every federate's `real_period`) during which the plant does not step, so the simulated time of a run is `(1 + Σ episode_length + (E − 1)·W)` agent periods (train and test episodes together); the planner computes `end_time` and every `time_stop` from it. The agent must reset exactly at `terminated`: `reset()` mid-episode and `step()` after `terminated` raise, while SB3/RLlib's extra automatic `reset()` after the last episode is a no-op. In the plant's results the window shows up as extra rows holding `init_state` (plant row ≠ agent step; see [RL Configuration → reset](scenario_configuration/rl.md#reset)).

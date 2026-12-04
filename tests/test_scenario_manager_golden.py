@@ -40,6 +40,17 @@ def compact(targets, limit=2000):
     return targets if len(blob) <= limit else {'len': len(blob), 'sha256': hashlib.sha256(blob.encode()).hexdigest()}
 
 
+def _rl_summary(rl):
+    """S6b: the per-window list is large (one block per reset); keep W-relevant facts: count, first/last window, totals."""
+    rs = (rl or {}).get('reset_schedule')
+    if not rs or 'windows' not in rs:
+        return rl
+    w = rs['windows']
+    return {**rl, 'reset_schedule': {**{k: v for k, v in rs.items() if k != 'windows'}, 'n_windows': len(w),
+            'first_window': w[0] if w else None, 'last_window': w[-1] if w else None,
+            'frozen_total': sum(x['frozen'] for x in w), 'normal_total': sum(x['normal'] for x in w)}}
+
+
 def summarize(name):
     try:
         cfg = read_scenario_config(name)
@@ -56,7 +67,7 @@ def summarize(name):
                 'time_period': t.time_period, 'time_offset': t.time_offset, 'time_stop': t.time_stop,
                 'time_delta': t.time_delta,
                 'startup_sync': f.startup_sync.model_dump(mode='json') if f.startup_sync else None,
-                'rl_config': getattr(f, 'rl_config', None),
+                'rl_config': _rl_summary(getattr(f, 'rl_config', None)),
                 'subscribes': [{'key': s.key, 'targets': compact(s.targets), 'causality': s.causality}
                                for s in f.connections.subscribes],
             }

@@ -137,7 +137,7 @@ reset:
   mode: full                    # full | rolling | none      (default full)
   period: null                  # defaults to run.train.episode_length
   rolling_window: null          # required when mode == rolling
-  force_defaults: false         # always apply reset_default even when valid values exist
+  force_defaults: false         # no effect (kept for old YAMLs); the planner warns when it is true
 ```
 
 `mode: rolling` requires `rolling_window`. Rolling treats the run as one long timeline: each
@@ -147,13 +147,36 @@ by `rolling_window` per episode. `rolling_window < period` makes consecutive epi
 restart from the initial state (to keep the model running without any restart use
 `mode: none`).
 
+**Reset window.** Every `reset()` gets a dedicated *window* of `W` agent periods in which nothing
+is acted on, so a transition `(s_k, a_k, s_{k+1})` is exact also across an episode boundary: the terminal
+observation is read *before* the window and `s_0` of the next episode *after* it. `W·Pa = lcm(Pa, every
+federate's real_period)` (e.g. agent 60 s, weather 900 s → `W = 15`). In the window the federates the action can
+reach (the plant) do not step: they reset their models and publish `init_state`; exogenous federates (weather, feeders)
+keep stepping. The window applies to `train` and to `test` (test episodes have the same boundaries), for `full` and
+`rolling`. With `mode: none` there are no windows. With `rolling` the window counter continues into test: test episode 0 starts at `E_train · rolling_window`.
+
+Consequences you will see:
+
+- `end_time` / `duration_time` and every federate's `time_stop` are **derived by the planner** for RL scenarios:
+  `(1 + Σ episode_length + (E − 1)·W)` agent periods, with `Σ` and `E` over the train *and* test episodes together (2 train + 2 test episodes → 3 windows). A hand-written `time_stop` is overridden.
+  `execution_plan.json['rl']['schedule']` lists the windows.
+- The plant's storage has **one extra row per frozen tick** of each window, so plant row ≠ agent step. With a plant as fast as the agent (`P = Pa`, the probes), agent step `k` of
+  episode `e` is the plant row `e·(L+W)+k` and window rows hold `init_state`; a faster plant has `Pa/P` rows per agent step and per window period (formula not verified on a run).
+  The RL storage (`*_rl_storage.json`) has exactly one row per agent step.
+- `reset.period` must equal `run.train.episode_length` (`ValueError` otherwise).
+- The agent must reset exactly when the episode terminates. `reset()` in the middle of an episode, or `step()` after
+  `terminated` without `reset()`, raises; a `reset()` right after another reset or after the last episode (SB3/RLlib
+  auto-reset) is a no-op that requests no time. A mismatch between the granted and the planned time raises.
+- The agent federate is `uninterruptible`: it needs to be granted exactly the planned time at the end of a window.
+- Not covered by a real run yet: FMU / EnergyPlus models and `InterfaceFederate` with windows ([Known Issues](../../KNOWN_ISSUES.md)).
+
 **Units.** `period`, `rolling_window` and `run.train.episode_length` count **agent steps**
 (one step = the agent's period, the smallest `real_period` among the controlled models).
 `ScenarioManager` converts them to seconds and then to each federate's own ticks, so every
 federate resets at the same simulated instant whatever its `real_period`. It is an **error**
 if a length is not a whole number of a federate's steps (e.g. agent period 60 s,
 `rolling_window: 10` = 600 s, federate `real_period: 900`): pick lengths whose duration is a multiple of
-every federate's `real_period` (their least common multiple). The check runs only for online training.
+every federate's `real_period` (their least common multiple). The check covers the train and the test episodes. With `mode: none` there are no windows.
 
 For a federate whose model is an EnergyPlus FMU, `rolling_window` must also be a whole number of
 days (EnergyPlus can only restart at midnight). The episode reset is independent of a model's own
@@ -165,7 +188,7 @@ horizon restart ([FMU Models §4](../fmu_models.md#4-simulation-horizon-and-rest
 exchange: auto        # auto | manual      (default auto)
 ```
 
-Guarantees that a transition `(s_k, a_k, s_{k+1})` is not delayed by the wiring (except the first one of each episode, [Known Issues §24](../../KNOWN_ISSUES.md)): the **action → observation latency is one
+Guarantees that a transition `(s_k, a_k, s_{k+1})` is not delayed by the wiring (also the first one of each episode and the one that ends it, thanks to the [reset window](#reset)): the **action → observation latency is one
 agent tick** for every *response* observation (its producer is reachable from the agent through the subscription graph,
 e.g. the plant's output). *Context* observations (producer not reachable: weather, set-points from a feeder) are read as
 declared.
@@ -354,7 +377,7 @@ components in `RL_agents/components/` (`ReplayBuffer`, `CheckpointManager`, `loa
 | `role: extra` not end-to-end | Excluded from obs space but `HelicsGymEnv` still returns it → `KeyError` in SB3/RLlib. Use `role: state`. |
 | `run.eval` not wired | `EvalConfig` parses but no runtime reads it; agents go train → test. |
 | `experiment.logging` not wired | Agents log via Python `logging` only. |
-| First transition of each episode | The first action of an episode is lost to the reset and the first stored `observations_before_action` is stale: [Known Issues §24](../../KNOWN_ISSUES.md). |
+| Reset windows with FMU / EnergyPlus / `InterfaceFederate` | Implemented, tested on spring/probe models only: [Known Issues](../../KNOWN_ISSUES.md). |
 | `history` (frame-stacking) | Parsed, not yet implemented. |
 | `run.mode: offline / mixed` | Schema + seam ready; setup stops with `NotImplementedError`. Plan: `docs/future_and_TODOs/rl_offline_training_plan.md`. |
 

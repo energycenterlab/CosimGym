@@ -544,6 +544,7 @@ class ScenarioManager:
         finally:  # the planner sets these before it can raise (cycle check)
             self.duration_time = planner.duration_time
             self.min_real_period = planner.min_real_period
+            self.end_time = planner.end_time  # S6b: the planner stretches it by the reset windows
         logger_system = getattr(self, 'logger_system', None)
         if planner.execution_plan is not None and logger_system is not None:
             try:

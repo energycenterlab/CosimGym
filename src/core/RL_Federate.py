@@ -253,6 +253,18 @@ class RL_Federate(BaseFederate):
         self._episode_count = 0
         # Observation that the policy used to pick the next action.
         self._obs_for_action = None
+        # S6b: the agent counts its own steps (never ts // L) and runs the planner's reset windows
+        sched = (self.config.rl_config or {}).get('reset_schedule')
+        if not sched or 'window_periods' not in sched:
+            raise ValueError(f"{self.name}: no reset_schedule.window_periods in rl_config (the planner writes it; was the scenario planned?)")
+        self._window_periods = int(sched['window_periods'])
+        phases = [p for p in (self.rl_task.run.train if self.rl_task.run.mode != 'offline' else None, self.rl_task.run.test) if p is not None]
+        self._total_episodes = sum(p.episodes for p in phases)
+        self._episodes_done = 0
+        self._steps_in_episode = 0
+        self._started = False       # the first reset() is window 0 (one period); later ones cost W periods
+        self._fresh = False         # reset() done and no step since: another reset() is a no-op
+        self._reset_obs = None
         
         self.logger.info(f"RL_Federate {self.name} initialized with config: {self.config}")
 
@@ -631,6 +643,9 @@ class RL_Federate(BaseFederate):
         """Publish `action`, advance HELICS time by one tick, and return (obs, terminated, truncated, info, reward) for the wrapping HelicsGymEnv."""
         self.logger.debug(f"RL_Federate {self.name} stepping in mode {self.mode}.")
         self.logger.debug('=======================================================================================================================')
+        phase = getattr(self.rl_task.run, self.mode)
+        if not self._started or self._steps_in_episode >= phase.episode_length:
+            raise RuntimeError(f"{self.name}: step() without a reset() first (call env.reset() after terminated).")
         try:
         # action to pubs, apply rescale if present in config
             self._action_to_publish(action)
@@ -640,7 +655,9 @@ class RL_Federate(BaseFederate):
 
             # request time  TODO this blcok decide where it should be...
             
-            self.request_time_advance()
+            self._advance(1)
+            self._fresh = False
+            self._steps_in_episode += 1
 
             # Apply delayed (next_step) inputs from previous step before reading new updates.
             self._apply_deferred_inputs()
@@ -654,7 +671,7 @@ class RL_Federate(BaseFederate):
 
             # compute reward based on reward function and observations
             # compute terminated and truncated flags
-            terminated = self._compute_terminated() #TODO: self._compute_terminated(obs, action)
+            terminated = self._steps_in_episode >= phase.episode_length
             truncated=False #TODO:  this will always be false becuse i canno change episode lenghts to do so i should dinamiccally update information for all federates now it is imposisble
             info = {}
             reward = self.agent.compute_reward(obs, action) if hasattr(self.agent, 'compute_reward') else 0.0
@@ -671,6 +688,7 @@ class RL_Federate(BaseFederate):
 
             if terminated or truncated:
                 self.on_episode_end()
+                self._episodes_done += 1
 
         except Exception as e:
             self.logger.error(f"Error during step of RL_Federate {self.name}: {e}")
@@ -679,47 +697,48 @@ class RL_Federate(BaseFederate):
         return obs, terminated, truncated, info, reward
     
         
-    def _compute_terminated(self):
-        # TODO: Check termination logic based episode lenght
-        if self.mode == 'train' and self.episode_length is not None and self.ts > 0 and self.ts % self.episode_length == 0:
-            return True
-        else:            
-            return False
-    
+    def _advance(self, periods):
+        """One request_time of ``periods`` agent periods; the grant must be the planned g = ts*Pa + oa."""
+        self.request_time_advance(periods)
+        planned = self.ts * self.time_period + (self.offset or 0.0)
+        if abs(self.time_granted - planned) > 1e-9:
+            raise RuntimeError(f"{self.name}: granted {self.time_granted}, planned {planned} (tick {self.ts}). The reset windows "
+                               f"assume the agent is granted exactly on its period (flags.uninterruptible?).")
+
     def reset_episode(self, old_action=None):
-        """Start a new episode: clear deferred inputs, re-read all subscriptions, and apply reset observation defaults where configured. Returns (obs, info)."""
-        self.logger.info(f"RL_Federate {self.name} resetting episode.")
-        # Episode boundary should not carry staged next_step values from the previous episode.
+        """Start a new episode: advance the reset window (1 period the first time, then W) and return (s_0, info).
+
+        Guards: a reset after steps without ``terminated`` raises; a reset right after a reset, or after the final
+        episode (no window planned, e.g. SB3's auto-reset), is a no-op that requests no time.
+        """
+        if self._steps_in_episode > 0 and self._steps_in_episode < getattr(self.rl_task.run, self.mode).episode_length:
+            raise RuntimeError(f"{self.name}: reset() after {self._steps_in_episode} steps without terminated (RLlib/SB3 resetting "
+                               f"outside the planned schedule?).")
+        if self._fresh:
+            self.logger.info(f"RL_Federate {self.name}: reset() right after a reset: no-op.")
+            return dict(self._reset_obs), {}
+        if self._started and self._episodes_done >= self._total_episodes:
+            self.logger.info(f"RL_Federate {self.name}: reset() after the final episode: no-op (no window planned).")
+            return dict(self._obs_for_action), {}
+        n = self._window_periods if self._started else 1
+        self.logger.info(f"RL_Federate {self.name} resetting episode ({n} period(s)).")
+        if n:
+            self._advance(n)
+        self._started, self._fresh, self._steps_in_episode = True, True, 0
+        # Staged next_step values belong to the finished episode; the window delivers the reset state.
         self._clear_deferred_inputs()
-        # Keep reset at current granted time to preserve global step-count alignment.
-        # We read latest values and then override with reset defaults (if available)
-        # so the next action is chosen from the reset start state, not terminal state.
         self._receive_inputs(force_read_all=True)
-        # compute observations based on inputs and observed variables
         obs = self._inputs_to_observations()
-        if self.reset_observation_defaults:
-            applied_defaults = {}
-            for obs_key, reset_value in self.reset_observation_defaults.items():
-                var_name = obs_key.split('.')[-1]
-                current_val = obs.get(obs_key, None)
-                is_missing = var_name not in self.inputs.get(self.name, {})
-                is_invalid = (
-                    current_val is None
-                    or self._has_non_finite_numeric(current_val)
-                    or self._contains_invalid_numeric_sentinel(current_val)
-                )
-                should_apply_default = self.force_reset_observation_defaults or is_missing or is_invalid
-                # Default behavior patches missing/invalid values only.
-                # Optionally force defaults at episode boundaries for controlled
-                # reset baselines in RL studies.
-                if should_apply_default:
-                    obs[obs_key] = reset_value
-                    self.inputs[self.name][var_name] = reset_value
-                    applied_defaults[obs_key] = reset_value
-            if applied_defaults:
-                self.logger.debug(f"Applied reset observation defaults for {self.name}: {applied_defaults}")
+        # Patch missing/invalid observations with the configured defaults (reset.force_defaults is a no-op since S6b).
+        for obs_key, reset_value in (self.reset_observation_defaults or {}).items():
+            var_name = obs_key.split('.')[-1]
+            current_val = obs.get(obs_key, None)
+            if (var_name not in self.inputs.get(self.name, {}) or current_val is None
+                    or self._has_non_finite_numeric(current_val) or self._contains_invalid_numeric_sentinel(current_val)):
+                obs[obs_key] = reset_value
+                self.inputs[self.name][var_name] = reset_value
         self._obs_for_action = dict(obs)
-        self.logger.info(f"RL_Federate {self.name} episode reset completed.")
+        self._reset_obs = dict(obs)
         return obs, {}
     
     def finalize(self):

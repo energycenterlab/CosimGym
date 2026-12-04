@@ -7,7 +7,11 @@ mutates the same ``ScenarioConfig`` it is given. Import direction is one-way: th
 """
 import json
 import logging
+import math
 from collections import deque
+from datetime import timedelta
+from fractions import Fraction
+from math import gcd
 
 from utils.config_dataclasses import StartupSyncConfig
 from core.orchestration.rl_setup import RLScenarioBuilder
@@ -36,6 +40,81 @@ def reset_in_federate_ticks(values, agent_period, real_period, federate, rolling
             )
         out[key] = int(seconds // real_period)
     return out
+
+
+def reset_schedule(agent, federates, phases, reset_mode='full'):
+    """S6b: where the RL reset windows fall, per federate and in its own ticks (pure, exact ``Fraction`` arithmetic).
+
+    ``agent`` = (real_period, offset); ``federates`` = {name: (real_period, offset, reachable_from_the_action)};
+    ``phases`` = [(label, n_episodes, episode_length_in_agent_steps)] in run order (train, then test).
+
+    The agent grants are g_p = p*Pa + oa (p >= 1). Episode e reads s_0 at its first grant and the terminal state at
+    first + L; ``reset()`` then costs W agent periods (a *window*, (g_last, g_last + W*Pa]) with W*Pa = lcm of every
+    real_period, so every federate has a whole number of ticks in it. Federate tick j happens at j*P + o. In a window:
+    - an action-reachable federate freezes every tick (model not stepped, ``init_state`` published), also at start-up
+      for the ticks before the first read (*window 0*);
+    - any other federate freezes all but its last ``n0`` ticks, ``n0`` = its ticks before the first read; those step
+      normally, so after a reset its model clock sits exactly where it sat at start-up. A frozen tick also publishes
+      ``init_state`` (a federate slower than the window has no normal tick before the first read).
+    Models reset at the start of ``from_tick``. Episodes are cut by ``reset.mode``: ``none`` has no window.
+    Raises ValueError when an episode is not a whole number of ticks of some federate.
+    """
+    def lcm(values):
+        den = 1
+        for v in values:
+            den = den * v.denominator // gcd(den, v.denominator)
+        return Fraction(math.lcm(*(int(v * den) for v in values)), den)
+
+    pa, oa = Fraction(agent[0]), Fraction(agent[1])
+    feds = {n: (Fraction(p), Fraction(o), bool(r)) for n, (p, o, r) in federates.items()}
+    windowed = reset_mode != 'none'
+    if windowed:
+        for n, (p, _, _) in feds.items():
+            for label, _, length in phases:
+                if (length * pa) % p:
+                    raise ValueError(f"RL {label} episode_length={length} agent steps ({length * pa}s) is not a whole number of "
+                                     f"ticks of federate '{n}' (real_period={p}s): the reset window must start and end on its tick "
+                                     f"grid; choose an episode_length whose duration is a multiple of {p}s.")
+    w = int(lcm([pa, *(p for p, _, _ in feds.values())]) / pa) if windowed else 0
+    g = lambda p: p * pa + oa  # noqa: E731  (agent grant p)
+    up_to = lambda p, o, t: max(0, (t - o) // p)  # noqa: E731  ticks j >= 1 with j*p + o <= t
+
+    episodes, cur = [], 1
+    for label, n, length in phases:
+        for _ in range(n):
+            episodes.append({'phase': label, 'length': length, 'first_grant': cur, 'last_grant': cur + length})
+            cur += length + w
+    last_grant = episodes[-1]['last_grant']
+    first_read = g(1)
+    out = {}
+    for name, (p, o, reachable) in feds.items():
+        n0 = int(up_to(p, o, first_read))
+        windows = []
+        for e in range(len(episodes) - 1) if windowed else ():
+            t0, t1 = g(episodes[e]['last_grant']), g(episodes[e + 1]['first_grant'])
+            a, b = int(up_to(p, o, t0)) + 1, int(up_to(p, o, t1))
+            k = b - a + 1
+            normal = 0 if reachable else n0
+            if normal > k or (normal and (b - n0) * p != t1 - first_read):
+                raise ValueError(f"RL reset window of federate '{name}' cannot replay its start-up ticks: its offset/real_period "
+                                 f"put {n0} ticks before the first agent read but {k} in the window.")
+            windows.append({'after_episode': e, 'next_phase': episodes[e + 1]['phase'], 'from_tick': a,
+                            'frozen': k - normal, 'normal': normal, 'start': t0, 'end': t1})
+        out[name] = {'startup_frozen': n0 if reachable else 0, 'startup_normal': 0 if reachable else n0,
+                     'windows': windows, 'time_stop': int(up_to(p, o, g(last_grant)))}
+    return {'window_periods': w, 'grants': last_grant, 'episodes': episodes, 'federates': out,
+            'agent_time_stop': last_grant, 'duration': last_grant * pa}
+
+
+def _jsonable(x):
+    """Fractions -> float (times in seconds), recursively."""
+    if isinstance(x, Fraction):
+        return float(x)
+    if isinstance(x, dict):
+        return {k: _jsonable(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_jsonable(v) for v in x]
+    return x
 
 
 def _name(node):
@@ -93,6 +172,7 @@ class SyncPlanner:
         self._offset_step = None
         self._rl_entries = set()  # S6: plants that receive an action (cycles are broken behind them)
         self._rl_report = None  # S6: per RL observation kind/latency, for the execution plan
+        self._reset_plan = None  # S6b: reset-window schedule (None without an RL run)
         self._manual = None  # nodes whose component declares every time_offset (S3); None = not classified yet
 
     def _warn(self, message):
@@ -609,6 +689,12 @@ class SyncPlanner:
                 self._warn(f"cycle {names}: {p[1]}->{c[1]} ({', '.join(variables[(p, c)])}) treated as next_step (auto_break)")
         return new_arcs
 
+    def _rl_schedule_report(self):
+        p = self._reset_plan
+        if not p:
+            return {}
+        return {'schedule': _jsonable({k: p[k] for k in ('window_periods', 'grants', 'episodes', 'federates', 'duration')})}
+
     def _build_execution_plan(self, arcs):
         # Only the arcs that carry information are listed (delay 1 or staged); plain same_step/order arcs follow from
         # stage/offset and are only counted: the plan costs O(federates + delayed arcs), not O(arcs).
@@ -634,7 +720,7 @@ class SyncPlanner:
                       'expected_delay': 1 if causality == 'next_step' else 0}
                      for (p, c, causality, origin, staged), keys in merged.items()],
             'cycles': self._cycles, 'warnings': self._warnings,
-            **({'rl': {'exchange': self._exchange(), 'observations': self._rl_report}} if self._rl_report is not None else {}),
+            **({'rl': {'exchange': self._exchange(), 'observations': self._rl_report, **self._rl_schedule_report()}} if self._rl_report is not None else {}),
             **({'arcs_converted_same_step': self._converted} if parallel else {}),
         }
 
@@ -810,6 +896,12 @@ class SyncPlanner:
             self._apply_auto_time_offsets(arcs)
             self._validate_rl_latency(arcs)
 
+        self._reset_plan = self._plan_rl_reset_windows(arcs)  # S6b: may stretch the run by the reset windows
+        if self._reset_plan:
+            self.duration_time = float(self._reset_plan['duration'])
+            self.end_time = self.start_time + timedelta(seconds=self.duration_time)
+            self.config.end_time = self.end_time.isoformat()
+
         # set timing configs for all federates
         for federation_name, federation in self.config.federations.items():
             for _, federate in federation.federate_configs.items():
@@ -820,9 +912,71 @@ class SyncPlanner:
                     federate.timing_configs.time_delta = float(federate.timing_configs.time_period)
                 n_steps = int(self.duration_time / federate.timing_configs.real_period)
                 federate.timing_configs.time_stop = n_steps
+        if self._reset_plan:
+            for fed_name, fed in self._reset_plan['federates'].items():
+                fn, n = fed_name.split('.', 1)
+                self.config.federations[fn].federate_configs[n].timing_configs.time_stop = fed['time_stop']
+            fn, n = self._reset_plan['agent_node']
+            self.config.federations[fn].federate_configs[n].timing_configs.time_stop = self._reset_plan['agent_time_stop']
 
         self._assign_federate_rl_configs()
+        self._attach_reset_schedule()
         self.execution_plan = self._build_execution_plan(arcs)
+
+    def _plan_rl_reset_windows(self, arcs):
+        """S6b: the reset-window schedule of the run (``reset_schedule``), or None when no RL phase runs online/test.
+
+        Phases: train (online/mixed only) then test, each ``episodes`` x ``episode_length`` agent steps. Reachable =
+        downstream of the agent in the final arcs (unobserved intermediates included). The result also goes to every
+        federate's ``rl_config['reset_schedule']`` and to ``execution_plan['rl']['schedule']``."""
+        rl_task, rl_nodes = self.config.reinforcement_learning_config, self._rl_nodes()
+        if not rl_task or len(rl_nodes) != 1:
+            return None
+        run, reset = rl_task.run, rl_task.environment.reset
+        phases = []
+        if run.train is not None and run.mode != 'offline':
+            phases.append(('train', run.train.episodes, run.train.episode_length))
+        if run.test is not None:
+            phases.append(('test', run.test.episodes, run.test.episode_length))
+        if not phases:
+            return None
+        if reset.mode != 'none' and reset.period not in (None, run.train.episode_length if run.train else reset.period):
+            raise ValueError(f"reset.period={reset.period} differs from run.train.episode_length={run.train.episode_length}: an RL "
+                             f"episode ends where the environment resets, so reset.period must be left unset or equal to it.")
+        if reset.force_defaults:
+            self._warn("reset.force_defaults: true is ignored by the exact reset window (the first observation of an episode is "
+                       "the model's own init_state); drop it from the scenario.")
+        agent = rl_nodes[0]
+        out_arcs = {}
+        for _, p, c, _ in arcs:
+            out_arcs.setdefault(p, set()).add(c)
+        reach, stack = set(), [agent]
+        while stack:
+            for nxt in out_arcs.get(stack.pop(), ()):
+                if nxt not in reach:
+                    reach.add(nxt)
+                    stack.append(nxt)
+
+        def timing(node):
+            t = self.config.federations[node[0]].federate_configs[node[1]].timing_configs
+            return t.real_period, Fraction(str(round(t.time_offset or 0.0, 10)))
+        feds = {f"{fn}.{n}": (*timing((fn, n)), (fn, n) in reach) for fn, n, _ in self._iter_federates() if (fn, n) != agent}
+        plan = reset_schedule(timing(agent), feds, phases, reset.mode)
+        plan['agent_node'] = agent
+        return plan
+
+    def _attach_reset_schedule(self):
+        """Give each federate its own windows (JSON-able) in ``rl_config['reset_schedule']``."""
+        if not self._reset_plan:
+            return
+        for name, fed in self._reset_plan['federates'].items():
+            fn, n = name.split('.', 1)
+            federate = self.config.federations[fn].federate_configs[n]
+            federate.rl_config = {**(federate.rl_config or {'mode': 'test'}), 'reset_schedule': _jsonable(fed)}
+        # the agent cannot compute W (lcm of every federate's period), so it gets just that
+        fn, n = self._reset_plan['agent_node']
+        agent = self.config.federations[fn].federate_configs[n]
+        agent.rl_config = {'reset_schedule': {'window_periods': self._reset_plan['window_periods']}}
 
     def _assign_federate_rl_configs(self):
         """Give every physical federate the episode/reset facts in its own ticks.

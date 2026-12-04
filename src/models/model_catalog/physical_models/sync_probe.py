@@ -16,6 +16,8 @@ class SyncProbe(BaseModel):
 
     def step(self) -> None:
         self.state.outputs['t_sim'] = float(self.state.ts * self.real_period)
+        # model-relative clock: restarts/slides with a reset, so rolling vs full is observable
+        self.state.outputs['t_rel'] = float(self.state.rel_ts * self.real_period)
 
     def finalize(self):
         pass

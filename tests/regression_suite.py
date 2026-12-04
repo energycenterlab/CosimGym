@@ -25,6 +25,7 @@ Three lists below:
 Add a scenario here whenever you add a feature or a feature combination — this suite is
 the living contract that every pre-existing capability still works after a change.
 """
+import importlib
 import json
 import os
 import shutil
@@ -72,6 +73,7 @@ SCENARIOS = [
     ("RL SAC (sb3)",           "simple_SACsb3_test"),
     ("RL PPO (rllib)",         "simple_rllib_test"),
     ("RL DQN smoke",           "smoke_rl_dqn"),
+    ("RL episode boundary",    "rl_boundary_probe"),
     ("RL building DQN",        "bui_hp_DQN"),
     ("RL building SAC",        "bui_hp_SAC"),
     ("RL rolling-reset DQN",   "bui_hp_DQN_rollingreset"),
@@ -100,6 +102,7 @@ COMBOS = [
     ("2 zmq brokers + RL SAC", "pv_batt_SAC"),
     ("EPLUS multi + PARALLEL", "bui0_eplus_multi_test"),
     ("AUTO_BREAK + MULTIFED",  "combo_autobreak_multifed"),
+    ("RL window + MULTIRATE + ROLLING", "rl_boundary_probe_multirate"),
 ]
 
 # --- tracked framework/env bugs: run, expect FAIL (xfail) --------------------
@@ -110,7 +113,12 @@ KNOWN_FAIL = {
 }
 
 # Scenarios whose exit code is not enough: a post-run check on results/<tmp_name>/ decides PASS/FAIL.
-POST_CHECK = {"sync_delay_probe": "check_probe_results", "sync_parallel_probe": "check_parallel_probe_results"}
+POST_CHECK = {"sync_delay_probe": ("test_sync_semantics", "check_probe_results", {}),
+              "sync_parallel_probe": ("test_sync_semantics", "check_parallel_probe_results", {}),
+              # S6b: every RL transition (s_k, a_k, s_k+1) exact incl. k=0 of each episode, last step, window length, rolling restart
+              "rl_boundary_probe": ("test_rl_boundary_check", "check_rl_boundary_results", {}),
+              "rl_boundary_probe_multirate": ("test_rl_boundary_check", "check_rl_boundary_results",
+                                              {"window_rows": 3, "ctx_rolling_s": 3, "ctx_period_s": 3})}
 
 # S2: every run writes logs/<scenario>/<ts>/execution_plan.json; these must also record the cycle arc auto_break broke.
 EXPECT_BROKEN = {
@@ -230,9 +238,9 @@ def run_scenario(name):
         ok, info = _once()
         if ok and name in POST_CHECK:
             sys.path.insert(0, str(ROOT / "tests"))
-            import test_sync_semantics
+            mod, fn, kw = POST_CHECK[name]
             runs = sorted((ROOT / "results" / tmp_name).glob("*"))
-            ok, info = (getattr(test_sync_semantics, POST_CHECK[name])(runs[-1]) if runs
+            ok, info = (getattr(importlib.import_module(mod), fn)(runs[-1], **kw) if runs
                         else (False, "no results written"))
         if not ok and info == "PORT":
             time.sleep(4)

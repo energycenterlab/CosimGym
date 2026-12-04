@@ -32,6 +32,7 @@ from utils.parquet_storage import ParquetStorageWriter
 from utils.ports import mqtt_port
 from adapters.mqtt_adapter import MqttAdapter
 from core.override_registry import OverrideRegistry
+from core.reset_timeline import ResetTimeline
 from core.parallel_executor import ParallelModelExecutor
 pp = pprint.PrettyPrinter(indent=4)
 
@@ -124,6 +125,7 @@ class BaseFederate():
         self.ts = 0  # counter of the number of steps done
         self.startup_sync = self.config.startup_sync or StartupSyncConfig()
 
+        self._timeline = None
         # rl specific variables only for normal federates
         if not self.config.rl_task:
             self.mode = self.config.rl_config.get('mode', 'test') #TODO should passs the mode from unique point ScenarioManager
@@ -134,6 +136,9 @@ class BaseFederate():
             self.rolling_window = self.config.rl_config.get('rolling_window', None) if self.config.rl_config else None
             self.episode_count = 0  
             self.reset_count = 0
+            sched = (self.config.rl_config or {}).get('reset_schedule')
+            # S6b: the planner's reset windows, executed tick by tick (None = legacy tick-count reset below)
+            self._timeline = ResetTimeline(sched) if sched and 'windows' in sched else None
             # Resets that fire during training: one every reset_length ticks while the
             # mode is still 'train' (the last one lands on the train/test boundary).
             self.n_resets_train = 0
@@ -544,7 +549,9 @@ class BaseFederate():
                 self._apply_param_overrides() # opt-in digital-twin PARAMETER override (config.override_enabled)
 
                 # update models & do step & get outputs
-                if self.parallel_executor is not None:
+                if self._timeline is not None:
+                    self._tick_models()
+                elif self.parallel_executor is not None:
                     # Heavy per-instance step() compute is fanned out to persistent
                     # worker processes; the main process's model copies (self.entities)
                     # are NOT stepped here. update_storage() below still reads
@@ -560,7 +567,8 @@ class BaseFederate():
 
 
                 # publish outputs
-                self._publish_outputs()
+                if self._timeline is None:
+                    self._publish_outputs()
 
 
                 #self._reset_on_horizon() # NO longer need it is done in the base_model
@@ -573,7 +581,8 @@ class BaseFederate():
 
                 self._stream_outbound() # opt-in MQTT mirror of this step's inputs/outputs (config.streaming.stream)
 
-                if self.mode == 'train' and self.episode_length is not None and self.ts > 0 and self.ts % self.episode_length == 0:
+                if (self.mode == 'train' and not (self._timeline and self._timeline.windows)
+                        and self.episode_length is not None and self.ts > 0 and self.ts % self.episode_length == 0):
                     self._track_episodes() #TODO track the episodes and manage the end of episode conditions, this should be called at the end of the step after the reset to update the episode count and manage the end of episode conditions like setting a flag in the outputs or something like that, this is for now a simple episode tracking based on the number of steps but in the future it could be more complex and depend on specific conditions on the outputs or inputs
 
                 if self._perf_enabled:
@@ -671,19 +680,19 @@ class BaseFederate():
     
     _early_grant_warned = False
 
-    def request_time_advance(self):
+    def request_time_advance(self, periods=1):
         '''
         Request time advance from HELICS and update time_granted. Thought to be overridenn for special federates that request time in different fashions
         '''
-        time_request = self.time_granted + self.time_period
-        self.ts += 1 
+        time_request = self.time_granted + periods * self.time_period
+        self.ts += periods
         self.logger.debug(f"Requesting time advance to {time_request} (current granted time: {self.time_granted})")
         time_granted = h.helicsFederateRequestTime(self.federate, time_request)
         if time_granted < time_request - 1e-9 and not self._early_grant_warned:  # later than requested is normal (first grant = offset)
             self._early_grant_warned = True
             self.logger.warning(f"HELICS granted time {time_granted} before the requested {time_request}: ts/date_time advance one step "
                                 f"anyway and may drift from HELICS time. Set flags.uninterruptible: true if this federate must only step on its own period.")
-        self.date_time = self.date_time + timedelta(seconds=self.real_period)
+        self.date_time = self.date_time + timedelta(seconds=periods * self.real_period)
         self.time_granted = time_granted
         self.logger.info(f'-------------------- Step {self.ts} of {self.stop_time} in MODE: {self.mode} -------------------------')
         self.logger.info(f'Current realworld datetime: {self.date_time} - Current granted time for HELICS: {self.time_granted}')
@@ -1068,9 +1077,66 @@ class BaseFederate():
                         'wall_time': wall_time,
                     })
 
+    def _tick_models(self):
+        """S6b: one tick of the planner's reset schedule (windows, frozen ticks, mode switch), then publish.
+
+        Models reset at the start of the window's ``from_tick`` before the step; a frozen tick does not step the models
+        and publishes ``init_state`` (every published key must have a value there). Executes the plan, never reinterprets it.
+        """
+        planned = self.ts * self.time_period + (self.offset or 0.0)
+        if abs(self.time_granted - planned) > 1e-9:
+            raise RuntimeError(f"{self.name}: tick {self.ts} granted at {self.time_granted}, planned {planned}. The reset "
+                               f"windows assume every federate steps exactly on its period (flags.uninterruptible?).")
+        t = self._timeline.tick(self.ts)
+        if t.to_test and self.mode != 'test':
+            self.mode = 'test'
+            self.logger.info("Reset schedule: switching to test mode.")
+        if t.reset is not None:
+            self._reset_window(t.reset)
+        if t.frozen:
+            self._publish_frozen_init_state()
+        elif self.parallel_executor is not None:
+            self.outputs = self.parallel_executor.step(self.ts, self.inputs)
+            self._publish_outputs()
+        else:
+            for entity in self.entities:
+                self.outputs[entity['id']] = entity['object']._step(self.ts, self.inputs[entity['id']])
+            self._publish_outputs()
+
+    def _reset_window(self, i):
+        self.reset_count = self.episode_count = i + 1
+        if self.reset_type == 'full':
+            target = 0
+        elif self.reset_type == 'rolling':
+            if self.rolling_window is None:
+                raise AssertionError("Rolling window size must be specified for rolling reset type")
+            target = self.reset_count * self.rolling_window
+        else:
+            raise AssertionError(f"Reset window planned but reset_type is {self.reset_type!r}")
+        span = self._timeline.span(i)
+        self.logger.info(f"Performing {self.reset_type} reset #{self.reset_count} of federate {self.name} (relative tick {target}, span {span})")
+        if self.parallel_executor is not None:
+            self.parallel_executor.reset(self.reset_type, target, span)
+            return
+        for entity in self.entities:
+            entity['object']._reset(mode=self.reset_type, rel_ts_target=target, span_ticks=span)
+
+    def _publish_frozen_init_state(self):
+        for entity in self.entities:
+            init = entity['object'].init_state.outputs
+            self.outputs[entity['id']].update(init)
+            for pub in self.pubs:
+                var = pub['topic'].split('/')[-1]
+                if pub['entity_name'] == entity['id'] and init.get(var) is None:
+                    raise RuntimeError(f"{self.name}: frozen tick {self.ts} must publish '{var}' of {entity['id']} but its "
+                                       f"init_state.outputs has no value for it (set one in the scenario's init_state).")
+        self._publish_outputs()
+
     def _next_span(self):
         """Ticks the models must cover from now on: up to the next reset while more
         resets follow in training, otherwise up to the end of the scenario."""
+        if getattr(self, '_timeline', None) is not None:
+            return self._timeline.span()
         if getattr(self, 'n_resets_train', 0) > getattr(self, 'reset_count', 0):
             return self.reset_length
         return int(self.stop_time - self.ts)
@@ -1082,7 +1148,7 @@ class BaseFederate():
         the start of the next window; ``none`` (or no RL) does nothing. The model
         horizon restart is separate and lives in ``BaseModel._step``.
         """
-        if (self.mode != 'train' or self.reset_type in (None, 'none') or not self.reset_length
+        if (getattr(self, '_timeline', None) is not None or self.mode != 'train' or self.reset_type in (None, 'none') or not self.reset_length
                 or self.ts <= 0 or self.ts % self.reset_length != 0 or self.ts >= self.stop_time):
             return
         self.reset_count += 1

@@ -1206,6 +1206,12 @@ models:
     version: 1.0.0
     description: simple Pytrorch DQN agent for testing
     category: rl_agent
+  rl_scripted_probe:
+    class_name: RL_Scripted_Probe
+    module_path: models.model_catalog.RL_agents.rl_scripted_probe
+    version: 1.0.0
+    description: Test-only non-learning RL agent with a known action sequence (episode-boundary probe, regression suite)
+    category: rl_agent
   rl_simple_SACsb3:
     class_name: RL_Simple_SACsb3
     module_path: models.model_catalog.RL_agents.rl_simple_SACsb3
@@ -3172,5 +3178,13 @@ models:
         description: Simulated time of the producing step, tick * real_period
         unit: s
         required: true
+        tags:
+        - probe
+      t_rel:
+        type: float
+        default_value: 0.0
+        description: Model-relative time (rel_ts * real_period); follows reset/rolling, unlike t_sim
+        unit: s
+        required: false
         tags:
         - probe

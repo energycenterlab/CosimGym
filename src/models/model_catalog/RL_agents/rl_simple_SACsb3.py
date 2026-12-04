@@ -12,6 +12,7 @@ created: 2026-03-17
 
 from stable_baselines3 import SAC
 from stable_baselines3.common.callbacks import BaseCallback
+from stable_baselines3.common.type_aliases import TrainFreq, TrainFrequencyUnit
 import os
 import numpy as np
 from ...base_agent_rl import RLAgent, SB3ActionWrapper, DictKeyNameWrapper
@@ -27,9 +28,11 @@ class BestEpisodeCheckpointCallback(BaseCallback):
     the best-performing checkpoint to the configured path.
     """
 
-    def __init__(self, checkpoint_path, logger=None, verbose=0):
+    def __init__(self, checkpoint_path, logger=None, verbose=0, total_steps=None):
         super().__init__(verbose=verbose)
         self.checkpoint_path = checkpoint_path
+        # SB3 fills a whole train_freq rollout; stop at the schedule so the env is never stepped past its last episode.
+        self.total_steps = total_steps
         # BaseCallback exposes a read-only `logger` property from SB3 internals.
         # Keep application logger on a separate attribute.
         self.app_logger = logger
@@ -38,16 +41,25 @@ class BestEpisodeCheckpointCallback(BaseCallback):
         self.episode_count = 0
         self.saved_any = False
 
+    def _within_schedule(self) -> bool:
+        if self.total_steps is None or self.num_timesteps < self.total_steps:
+            return True
+        # Past the schedule: stop only mid-rollout. Returning False skips the transition store and the
+        # train() of the current rollout, so a complete rollout (exact multiple) must end on its own.
+        tf = self.model.train_freq
+        done = self.locals.get("num_collected_steps", 0)
+        return tf.unit == TrainFrequencyUnit.STEP and done >= tf.frequency
+
     def _on_step(self) -> bool:
         rewards = self.locals.get("rewards")
         dones = self.locals.get("dones")
         if rewards is None or dones is None:
-            return True
+            return self._within_schedule()
 
         rewards_arr = np.asarray(rewards, dtype=float).reshape(-1)
         dones_arr = np.asarray(dones).reshape(-1)
         if rewards_arr.size == 0 or dones_arr.size == 0:
-            return True
+            return self._within_schedule()
 
         # Single-env setup for this project (VecEnv wrapper still provides arrays).
         self.current_episode_reward += float(rewards_arr[0])
@@ -66,7 +78,7 @@ class BestEpisodeCheckpointCallback(BaseCallback):
                     )
             self.current_episode_reward = 0.0
 
-        return True
+        return self._within_schedule()
 
 
 class RL_Simple_SACsb3(RLAgent):
@@ -114,7 +126,9 @@ class RL_Simple_SACsb3(RLAgent):
         self.logger.debug(f"Starting online training loop for RL_Simple_SACsb3: for a number of steps:{self.rl_task.run.train.total_steps}")
         checkpoint_path = self.ckpt.ensure_dir()  # best_path with its dir created
 
-        best_callback = BestEpisodeCheckpointCallback(checkpoint_path, logger=self.logger)
+        best_callback = BestEpisodeCheckpointCallback(
+            checkpoint_path, logger=self.logger, total_steps=self.rl_task.run.train.total_steps
+        )
         self.model.learn(
             total_timesteps=self.rl_task.run.train.total_steps,
             log_interval=4,

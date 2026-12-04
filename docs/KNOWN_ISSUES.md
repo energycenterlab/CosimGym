@@ -203,8 +203,17 @@ A response observation whose latency is not one agent tick (a `next_step` arc be
 response producer slower than the agent) is refused at startup by the S6 validator. No compensation exists (state
 augmentation, decision period): `docs/future_and_TODOs/rl_delayed_mdp_followups.md`.
 
-## 24. RL: first transition of every episode is wrong  (MEDIUM)
+## 25. RL reset windows: runtime verified only on probe/spring models  (MEDIUM)
 
-At an episode boundary (and at the start of a run) the first action is overwritten/lost by the reset and
-`observations_before_action[0]` is stale (end state of the previous episode, not the reset observation). About 1 transition
-in `episode_length`. Present on HEAD before S6 (verified on `smoke_rl_dqn`). Plan: `docs/future_and_TODOs/rl_episode_boundary_plan.md`.
+The reset window (S6b) is exact on `rl_boundary_probe*`, `smoke_rl_dqn` and the SB3/RLlib smoke scenarios. The regression suite
+runs the `bui0_*` RL-FMU scenarios with windows (4 pass; episode count trimmed, `episode_length` kept for FMU), but no
+full-length run. Never run with windows: `InterfaceFederate`. Not verified either: `reset: none` with slow federates
+beyond the planner corpus. The
+grant-vs-plan guard is hard now: an old scenario that only warned about an early grant ("before the requested") can fail
+at the first mismatch. Detail and checks: `docs/future_and_TODOs/fmu_horizon_and_reset_followups.md` (RL reset windows).
+
+## 26. Regression suite: a scenario killed on timeout leaks its brokers and federates  (LOW)
+
+`run_scenario` kills the process group on `PER_SCENARIO_TIMEOUT`, but `helics_broker` and `federate_launcher.py` children
+survive and keep their ports. The following scenarios then fail with "Unable to connect to broker" (seen 2026-12-04: six
+FMU timeouts without `energyplus` on `PATH` poisoned the later COMBOs). Check `ps` for orphans after any timeout.

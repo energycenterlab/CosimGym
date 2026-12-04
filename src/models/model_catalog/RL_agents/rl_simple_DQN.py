@@ -244,7 +244,7 @@ class RL_Simple_DQN(RLAgent):
         
     def testing_loop(self):
         self.model.load_best_model(self.checkpoints.test_checkpoint())
-        self.env.reset()
+        self.obs, _ = self.env.reset()
         for step in range(self.rl_task.run.test.total_steps):
             obs, reward, terminated, truncated, _ = self.env.step(self.act(self.obs, deterministic=True))
             self.obs = obs

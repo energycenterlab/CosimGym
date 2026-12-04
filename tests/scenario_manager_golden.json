@@ -24055,13 +24055,23 @@
   ]
  },
  "bui0_heatingpower_DQN": {
-  "end_time": "2024-04-11T00:00:00",
+  "end_time": "2024-04-11T00:10:00",
   "federates": {
    "federation_1.building_federate": {
     "rl_config": {
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 14544
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -24140,6 +24150,16 @@
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 14545
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -24158,10 +24178,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 14544
+    "time_stop": 14545
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -24204,7 +24228,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 14544
+    "time_stop": 14545
    }
   },
   "federations": [
@@ -24213,13 +24237,23 @@
   ]
  },
  "bui0_setpoint_DQN": {
-  "end_time": "2026-09-28T00:00:00",
+  "end_time": "2026-09-28T00:10:00",
   "federates": {
    "federation_1.building_federate": {
     "rl_config": {
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 1000,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 144144
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -24298,6 +24332,16 @@
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 1000,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 144145
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -24316,10 +24360,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 144144
+    "time_stop": 144145
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -24354,7 +24402,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 144144
+    "time_stop": 144145
    }
   },
   "federations": [
@@ -24363,7 +24411,7 @@
   ]
  },
  "bui0_setpoint_DQN_rolling": {
-  "end_time": "2024-01-06T00:00:00",
+  "end_time": "2024-01-06T00:50:00",
   "federates": {
    "federation_1.building_federate": {
     "rl_config": {
@@ -24371,6 +24419,32 @@
      "mode": "train",
      "n_episodes": 4,
      "reset_period": 144,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 87600.1,
+       "from_tick": 145,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 87000.1
+      },
+      "frozen_total": 4,
+      "last_window": {
+       "after_episode": 3,
+       "end": 348600.1,
+       "from_tick": 580,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 348000.1
+      },
+      "n_windows": 4,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 724
+     },
      "reset_type": "rolling",
      "rolling_window": 144
     },
@@ -24443,7 +24517,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 720
+    "time_stop": 724
    },
    "federation_1.feeder_federate": {
     "rl_config": {
@@ -24451,6 +24525,32 @@
      "mode": "train",
      "n_episodes": 4,
      "reset_period": 144,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 87600.1,
+       "from_tick": 146,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 87000.1
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 3,
+       "end": 348600.1,
+       "from_tick": 581,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 348000.1
+      },
+      "n_windows": 4,
+      "normal_total": 4,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 725
+     },
      "reset_type": "rolling",
      "rolling_window": 144
     },
@@ -24470,10 +24570,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 720
+    "time_stop": 725
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -24508,7 +24612,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 720
+    "time_stop": 725
    }
   },
   "federations": [
@@ -24517,13 +24621,23 @@
   ]
  },
  "bui0_setpoint_SAC": {
-  "end_time": "2024-01-05T00:00:00",
+  "end_time": "2024-01-05T00:10:00",
   "federates": {
    "federation_1.building_federate": {
     "rl_config": {
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 3,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 576
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -24602,6 +24716,16 @@
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 3,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 577
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -24620,10 +24744,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 576
+    "time_stop": 577
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -24650,7 +24778,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 576
+    "time_stop": 577
    }
   },
   "federations": [
@@ -24659,7 +24787,7 @@
   ]
  },
  "bui_hp_DQN": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-21T01:41:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -24667,6 +24795,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2881,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288100,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290980
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -24704,7 +24858,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290980
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -24712,6 +24866,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2881,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288100,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290980
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -24747,7 +24927,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290980
    },
    "federation_1.weather": {
     "rl_config": {
@@ -24755,6 +24935,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2882,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 172860.1
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288101,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 100,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 290981
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -24773,10 +24979,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290981
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -24811,7 +25021,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290981
    }
   },
   "federations": [
@@ -24820,7 +25030,7 @@
   ]
  },
  "bui_hp_DQN_rollingreset": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-21T01:41:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -24828,6 +25038,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2881,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288100,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290980
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -24866,7 +25102,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290980
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -24874,6 +25110,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2881,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288100,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290980
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -24910,7 +25172,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290980
    },
    "federation_1.weather": {
     "rl_config": {
@@ -24918,6 +25180,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2882,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 172860.1
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288101,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 100,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 290981
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -24937,10 +25225,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290981
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -24975,7 +25267,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290981
    }
   },
   "federations": [
@@ -24984,7 +25276,7 @@
   ]
  },
  "bui_hp_SAC": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-21T01:41:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -24992,6 +25284,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2881,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288100,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290980
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -25029,7 +25347,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290980
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -25037,6 +25355,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2881,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288100,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290980
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -25072,7 +25416,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290980
    },
    "federation_1.weather": {
     "rl_config": {
@@ -25080,6 +25424,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2882,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 172860.1
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288101,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 100,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 290981
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -25098,10 +25468,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290981
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -25136,7 +25510,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290981
    }
   },
   "federations": [
@@ -25145,7 +25519,7 @@
   ]
  },
  "bui_hp_SAC_rollingreset": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-21T01:41:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -25153,6 +25527,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2881,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288100,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290980
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -25191,7 +25591,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290980
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -25199,6 +25599,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2881,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288100,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290980
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -25235,7 +25661,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290980
    },
    "federation_1.weather": {
     "rl_config": {
@@ -25243,6 +25669,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2882,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 172860.1
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288101,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 100,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 290981
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -25262,10 +25714,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290981
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -25300,7 +25756,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290981
    }
   },
   "federations": [
@@ -25686,7 +26142,7 @@
   ]
  },
  "combo_parallel_rl_rollingreset": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-21T01:41:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -25694,6 +26150,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2881,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288100,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290980
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -25732,7 +26214,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290980
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -25740,6 +26222,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2881,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288100,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290980
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -25776,7 +26284,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290980
    },
    "federation_1.weather": {
     "rl_config": {
@@ -25784,6 +26292,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 172920.1,
+       "from_tick": 2882,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 172860.1
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17286060.1,
+       "from_tick": 288101,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 17286000.1
+      },
+      "n_windows": 100,
+      "normal_total": 100,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 290981
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -25803,10 +26337,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290981
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -25841,7 +26379,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290981
    }
   },
   "federations": [
@@ -27829,7 +28367,7 @@
   ]
  },
  "cs_s2_dqn": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -27837,6 +28375,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -27874,7 +28438,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -27882,6 +28446,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -27917,7 +28507,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -27925,6 +28515,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -27943,10 +28559,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -27981,7 +28601,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -27990,7 +28610,7 @@
   ]
  },
  "cs_s2_dqn_s43": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -27998,6 +28618,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28035,7 +28681,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -28043,6 +28689,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28078,7 +28750,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -28086,6 +28758,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28104,10 +28802,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -28142,7 +28844,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -28151,7 +28853,7 @@
   ]
  },
  "cs_s2_dqn_s44": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -28159,6 +28861,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28196,7 +28924,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -28204,6 +28932,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28239,7 +28993,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -28247,6 +29001,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28265,10 +29045,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -28303,7 +29087,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -28312,7 +29096,7 @@
   ]
  },
  "cs_s2_reset_full": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -28320,6 +29104,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28357,7 +29167,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -28365,6 +29175,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28400,7 +29236,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -28408,6 +29244,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28426,10 +29288,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -28464,7 +29330,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -28473,7 +29339,7 @@
   ]
  },
  "cs_s2_reset_full_s42": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -28481,6 +29347,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28518,7 +29410,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -28526,6 +29418,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28561,7 +29479,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -28569,6 +29487,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28587,10 +29531,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -28625,7 +29573,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -28634,7 +29582,7 @@
   ]
  },
  "cs_s2_reset_full_s43": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -28642,6 +29590,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28679,7 +29653,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -28687,6 +29661,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28722,7 +29722,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -28730,6 +29730,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28748,10 +29774,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -28786,7 +29816,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -28795,7 +29825,7 @@
   ]
  },
  "cs_s2_reset_full_s44": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -28803,6 +29833,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28840,7 +29896,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -28848,6 +29904,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28883,7 +29965,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -28891,6 +29973,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -28909,10 +30017,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -28947,7 +30059,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -28956,13 +30068,23 @@
   ]
  },
  "cs_s2_reset_none": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-21T00:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
      "episode_length": 2880,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290880
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29007,6 +30129,16 @@
      "episode_length": 2880,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290880
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29049,6 +30181,16 @@
      "episode_length": 192,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19392
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29070,7 +30212,11 @@
     "time_stop": 19392
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -29105,7 +30251,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290881
    }
   },
   "federations": [
@@ -29114,13 +30260,23 @@
   ]
  },
  "cs_s2_reset_none_s42": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-21T00:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
      "episode_length": 2880,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290880
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29165,6 +30321,16 @@
      "episode_length": 2880,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290880
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29207,6 +30373,16 @@
      "episode_length": 192,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19392
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29228,7 +30404,11 @@
     "time_stop": 19392
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -29263,7 +30443,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290881
    }
   },
   "federations": [
@@ -29272,13 +30452,23 @@
   ]
  },
  "cs_s2_reset_none_s43": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-21T00:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
      "episode_length": 2880,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290880
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29323,6 +30513,16 @@
      "episode_length": 2880,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290880
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29365,6 +30565,16 @@
      "episode_length": 192,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19392
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29386,7 +30596,11 @@
     "time_stop": 19392
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -29421,7 +30635,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290881
    }
   },
   "federations": [
@@ -29430,13 +30644,23 @@
   ]
  },
  "cs_s2_reset_none_s44": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-21T00:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
      "episode_length": 2880,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290880
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29481,6 +30705,16 @@
      "episode_length": 2880,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 290880
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29523,6 +30757,16 @@
      "episode_length": 192,
      "mode": "train",
      "n_episodes": 100,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19392
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -29544,7 +30788,11 @@
     "time_stop": 19392
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -29579,7 +30827,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 290881
    }
   },
   "federations": [
@@ -29588,7 +30836,7 @@
   ]
  },
  "cs_s2_reset_rolling": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -29596,6 +30844,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -29634,7 +30908,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -29642,6 +30916,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -29678,7 +30978,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -29686,6 +30986,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "rolling",
      "rolling_window": 1
     },
@@ -29705,10 +31031,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -29743,7 +31073,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -29752,7 +31082,7 @@
   ]
  },
  "cs_s2_reset_rolling_s42": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -29760,6 +31090,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -29798,7 +31154,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -29806,6 +31162,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -29842,7 +31224,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -29850,6 +31232,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "rolling",
      "rolling_window": 1
     },
@@ -29869,10 +31277,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -29907,7 +31319,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -29916,7 +31328,7 @@
   ]
  },
  "cs_s2_reset_rolling_s43": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -29924,6 +31336,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -29962,7 +31400,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -29970,6 +31408,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -30006,7 +31470,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -30014,6 +31478,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "rolling",
      "rolling_window": 1
     },
@@ -30033,10 +31523,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -30071,7 +31565,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -30080,7 +31574,7 @@
   ]
  },
  "cs_s2_reset_rolling_s44": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -30088,6 +31582,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -30126,7 +31646,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -30134,6 +31654,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -30170,7 +31716,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -30178,6 +31724,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "rolling",
      "rolling_window": 1
     },
@@ -30197,10 +31769,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -30235,7 +31811,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -30244,7 +31820,7 @@
   ]
  },
  "cs_s2_sac_s42": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -30252,6 +31828,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -30289,7 +31891,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -30297,6 +31899,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -30332,7 +31960,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -30340,6 +31968,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -30358,10 +32012,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -30396,7 +32054,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -30405,7 +32063,7 @@
   ]
  },
  "cs_s2_sac_s43": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -30413,6 +32071,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -30450,7 +32134,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -30458,6 +32142,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -30493,7 +32203,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -30501,6 +32211,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -30519,10 +32255,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -30557,7 +32297,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -30566,7 +32306,7 @@
   ]
  },
  "cs_s2_sac_s44": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -30574,6 +32314,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -30611,7 +32377,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -30619,6 +32385,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -30654,7 +32446,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -30662,6 +32454,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -30680,10 +32498,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -30718,7 +32540,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -30727,13 +32549,23 @@
   ]
  },
  "cs_s3_fmu": {
-  "end_time": "2024-02-01T00:00:00",
+  "end_time": "2024-02-01T00:10:00",
   "federates": {
    "federation_1.building_federate": {
     "rl_config": {
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 30,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 4464
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -30812,6 +32644,16 @@
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 30,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 4465
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -30830,10 +32672,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 4464
+    "time_stop": 4465
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -30860,7 +32706,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 4464
+    "time_stop": 4465
    }
   },
   "federations": [
@@ -30869,13 +32715,23 @@
   ]
  },
  "cs_s3_fmu_s42": {
-  "end_time": "2024-02-01T00:00:00",
+  "end_time": "2024-02-01T00:10:00",
   "federates": {
    "federation_1.building_federate": {
     "rl_config": {
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 30,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 4464
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -30954,6 +32810,16 @@
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 30,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 4465
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -30972,10 +32838,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 4464
+    "time_stop": 4465
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -31002,7 +32872,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 4464
+    "time_stop": 4465
    }
   },
   "federations": [
@@ -31011,13 +32881,23 @@
   ]
  },
  "cs_s3_fmu_s43": {
-  "end_time": "2024-02-01T00:00:00",
+  "end_time": "2024-02-01T00:10:00",
   "federates": {
    "federation_1.building_federate": {
     "rl_config": {
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 30,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 4464
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -31096,6 +32976,16 @@
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 30,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 4465
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -31114,10 +33004,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 4464
+    "time_stop": 4465
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -31144,7 +33038,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 4464
+    "time_stop": 4465
    }
   },
   "federations": [
@@ -31153,13 +33047,23 @@
   ]
  },
  "cs_s3_fmu_s44": {
-  "end_time": "2024-02-01T00:00:00",
+  "end_time": "2024-02-01T00:10:00",
   "federates": {
    "federation_1.building_federate": {
     "rl_config": {
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 30,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 4464
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -31238,6 +33142,16 @@
      "episode_length": 144,
      "mode": "train",
      "n_episodes": 30,
+     "reset_schedule": {
+      "first_window": null,
+      "frozen_total": 0,
+      "last_window": null,
+      "n_windows": 0,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 4465
+     },
      "reset_type": "none"
     },
     "startup_sync": {
@@ -31256,10 +33170,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 4464
+    "time_stop": 4465
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 0
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -31286,7 +33204,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 4464
+    "time_stop": 4465
    }
   },
   "federations": [
@@ -32881,7 +34799,7 @@
   ]
  },
  "cs_s4a_dqn_s42": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -32889,6 +34807,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -32926,7 +34870,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -32934,6 +34878,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -32969,7 +34939,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -32977,6 +34947,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -32995,10 +34991,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -33033,7 +35033,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -33042,7 +35042,7 @@
   ]
  },
  "cs_s4a_dqn_s42_rolling": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -33050,6 +35050,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -33088,7 +35114,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -33096,6 +35122,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -33132,7 +35184,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -33140,6 +35192,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "rolling",
      "rolling_window": 1
     },
@@ -33159,10 +35237,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -33197,7 +35279,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -33206,7 +35288,7 @@
   ]
  },
  "cs_s4b_sac_s42": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -33214,6 +35296,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -33251,7 +35359,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -33259,6 +35367,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -33294,7 +35428,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -33302,6 +35436,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -33320,10 +35480,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -33358,7 +35522,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -33367,7 +35531,7 @@
   ]
  },
  "cs_s4b_sac_s42_rolling": {
-  "end_time": "2024-07-21T00:00:00",
+  "end_time": "2024-07-22T01:01:00",
   "federates": {
    "federation_1.building": {
     "rl_config": {
@@ -33375,6 +35539,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -33413,7 +35603,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.heatpump": {
     "rl_config": {
@@ -33421,6 +35611,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 2880,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 2881,
+       "frozen": 15,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 1500,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 289486,
+       "frozen": 15,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 292380
+     },
      "reset_type": "rolling",
      "rolling_window": 15
     },
@@ -33457,7 +35673,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292380
    },
    "federation_1.weather": {
     "rl_config": {
@@ -33465,6 +35681,32 @@
      "mode": "train",
      "n_episodes": 100,
      "reset_period": 192,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 173760.1,
+       "from_tick": 193,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 172860.1
+      },
+      "frozen_total": 100,
+      "last_window": {
+       "after_episode": 99,
+       "end": 17370060.1,
+       "from_tick": 19300,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 17369160.1
+      },
+      "n_windows": 100,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 19492
+     },
      "reset_type": "rolling",
      "rolling_window": 1
     },
@@ -33484,10 +35726,14 @@
     "time_delta": 15.0,
     "time_offset": 0.0,
     "time_period": 15,
-    "time_stop": 19392
+    "time_stop": 19492
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 15
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -33522,7 +35768,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 290880
+    "time_stop": 292381
    }
   },
   "federations": [
@@ -56767,7 +59013,7 @@
   ]
  },
  "cs_s5_fmu": {
-  "end_time": "2026-04-10T00:00:00",
+  "end_time": "2026-04-10T17:00:00",
   "federates": {
    "federation_1.building_federate": {
     "rl_config": {
@@ -56775,6 +59021,32 @@
      "mode": "train",
      "n_episodes": 2,
      "reset_period": 52560,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 31537200.1,
+       "from_tick": 52561,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 31536600.1
+      },
+      "frozen_total": 101,
+      "last_window": {
+       "after_episode": 100,
+       "end": 71686800.1,
+       "from_tick": 119477,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 71686200.1
+      },
+      "n_windows": 101,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 119621
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -56846,7 +59118,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 119520
+    "time_stop": 119621
    },
    "federation_1.feeder_federate": {
     "rl_config": {
@@ -56854,6 +59126,32 @@
      "mode": "train",
      "n_episodes": 2,
      "reset_period": 52560,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 31537200.1,
+       "from_tick": 52562,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 31536600.1
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 100,
+       "end": 71686800.1,
+       "from_tick": 119478,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 71686200.1
+      },
+      "n_windows": 101,
+      "normal_total": 101,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 119622
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -56872,10 +59170,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 119520
+    "time_stop": 119622
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -56918,7 +59220,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 119520
+    "time_stop": 119622
    }
   },
   "federations": [
@@ -59113,7 +61415,7 @@
   ]
  },
  "pv_batt_DQN": {
-  "end_time": "2078-10-06T00:00:00",
+  "end_time": "2079-11-26T17:00:00",
   "federates": {
    "federation_1.battery_federate": {
     "rl_config": {
@@ -59121,6 +61423,32 @@
      "mode": "train",
      "n_episodes": 10000,
      "reset_period": 48,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 180000.2,
+       "from_tick": 49,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 176400.2
+      },
+      "frozen_total": 10000,
+      "last_window": {
+       "after_episode": 9999,
+       "end": 1764003600.2,
+       "from_tick": 490000,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 1764000000.2
+      },
+      "n_windows": 10000,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 490048
+     },
      "reset_type": "rolling",
      "rolling_window": 1
     },
@@ -59170,7 +61498,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 480048
+    "time_stop": 490048
    },
    "federation_1.load_federate": {
     "rl_config": {
@@ -59178,6 +61506,32 @@
      "mode": "train",
      "n_episodes": 10000,
      "reset_period": 48,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 180000.2,
+       "from_tick": 50,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 176400.2
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 9999,
+       "end": 1764003600.2,
+       "from_tick": 490001,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 1764000000.2
+      },
+      "n_windows": 10000,
+      "normal_total": 10000,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 490049
+     },
      "reset_type": "rolling",
      "rolling_window": 1
     },
@@ -59197,7 +61551,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 480048
+    "time_stop": 490049
    },
    "federation_1.pv_federate": {
     "rl_config": {
@@ -59205,6 +61559,32 @@
      "mode": "train",
      "n_episodes": 10000,
      "reset_period": 48,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 180000.2,
+       "from_tick": 50,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 176400.2
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 9999,
+       "end": 1764003600.2,
+       "from_tick": 490001,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 1764000000.2
+      },
+      "n_windows": 10000,
+      "normal_total": 10000,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 490049
+     },
      "reset_type": "rolling",
      "rolling_window": 1
     },
@@ -59252,7 +61632,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 480048
+    "time_stop": 490049
    },
    "federation_1.weather_federate": {
     "rl_config": {
@@ -59260,6 +61640,32 @@
      "mode": "train",
      "n_episodes": 10000,
      "reset_period": 48,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 180000.2,
+       "from_tick": 50,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 176400.2
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 9999,
+       "end": 1764003600.2,
+       "from_tick": 490001,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 1764000000.2
+      },
+      "n_windows": 10000,
+      "normal_total": 10000,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 490049
+     },
      "reset_type": "rolling",
      "rolling_window": 1
     },
@@ -59279,10 +61685,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 480048
+    "time_stop": 490049
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -59341,7 +61751,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 480048
+    "time_stop": 490049
    }
   },
   "federations": [
@@ -59350,7 +61760,7 @@
   ]
  },
  "pv_batt_SAC": {
-  "end_time": "2029-06-30T00:00:00",
+  "end_time": "2029-08-10T17:00:00",
   "federates": {
    "federation_1.battery_federate": {
     "rl_config": {
@@ -59358,6 +61768,32 @@
      "mode": "train",
      "n_episodes": 1000,
      "reset_period": 48,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 180000.2,
+       "from_tick": 49,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 176400.2
+      },
+      "frozen_total": 1000,
+      "last_window": {
+       "after_episode": 999,
+       "end": 176403600.2,
+       "from_tick": 49000,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 176400000.2
+      },
+      "n_windows": 1000,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 49168
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -59403,7 +61839,7 @@
     "time_delta": 1.0,
     "time_offset": 0.3,
     "time_period": 1,
-    "time_stop": 48168
+    "time_stop": 49168
    },
    "federation_1.load_federate": {
     "rl_config": {
@@ -59411,6 +61847,32 @@
      "mode": "train",
      "n_episodes": 1000,
      "reset_period": 48,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 180000.2,
+       "from_tick": 50,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 176400.2
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 999,
+       "end": 176403600.2,
+       "from_tick": 49001,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 176400000.2
+      },
+      "n_windows": 1000,
+      "normal_total": 1000,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 49169
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -59430,7 +61892,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 48168
+    "time_stop": 49169
    },
    "federation_1.pv_federate": {
     "rl_config": {
@@ -59438,6 +61900,32 @@
      "mode": "train",
      "n_episodes": 1000,
      "reset_period": 48,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 180000.2,
+       "from_tick": 50,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 176400.2
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 999,
+       "end": 176403600.2,
+       "from_tick": 49001,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 176400000.2
+      },
+      "n_windows": 1000,
+      "normal_total": 1000,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 49169
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -59485,7 +61973,7 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 48168
+    "time_stop": 49169
    },
    "federation_1.weather_federate": {
     "rl_config": {
@@ -59493,6 +61981,32 @@
      "mode": "train",
      "n_episodes": 1000,
      "reset_period": 48,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 180000.2,
+       "from_tick": 50,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 176400.2
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 999,
+       "end": 176403600.2,
+       "from_tick": 49001,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 176400000.2
+      },
+      "n_windows": 1000,
+      "normal_total": 1000,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 49169
+     },
      "reset_type": "rolling",
      "rolling_window": 10
     },
@@ -59512,10 +62026,14 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 48168
+    "time_stop": 49169
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -59574,7 +62092,7 @@
     "time_delta": 1.0,
     "time_offset": 0.2,
     "time_period": 1,
-    "time_stop": 48168
+    "time_stop": 49169
    }
   },
   "federations": [
@@ -59894,8 +62412,385 @@
    "federation_1"
   ]
  },
+ "rl_boundary_probe": {
+  "end_time": "2024-01-01T00:00:33",
+  "federates": {
+   "federation_1.ctx_federate": {
+    "rl_config": {
+     "episode_length": 6,
+     "mode": "train",
+     "n_episodes": 3,
+     "reset_period": 6,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 8.1,
+       "from_tick": 8,
+       "frozen": 0,
+       "next_phase": "train",
+       "normal": 1,
+       "start": 7.1
+      },
+      "frozen_total": 0,
+      "last_window": {
+       "after_episode": 3,
+       "end": 28.1,
+       "from_tick": 28,
+       "frozen": 0,
+       "next_phase": "test",
+       "normal": 1,
+       "start": 27.1
+      },
+      "n_windows": 4,
+      "normal_total": 4,
+      "startup_frozen": 0,
+      "startup_normal": 1,
+      "time_stop": 33
+     },
+     "reset_type": "full"
+    },
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [],
+    "time_delta": 1.0,
+    "time_offset": 0.0,
+    "time_period": 1,
+    "time_stop": 33
+   },
+   "federation_1.spring_federate": {
+    "rl_config": {
+     "episode_length": 6,
+     "mode": "train",
+     "n_episodes": 3,
+     "reset_period": 6,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 8.1,
+       "from_tick": 7,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 7.1
+      },
+      "frozen_total": 4,
+      "last_window": {
+       "after_episode": 3,
+       "end": 28.1,
+       "from_tick": 27,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 27.1
+      },
+      "n_windows": 4,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 32
+     },
+     "reset_type": "full"
+    },
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "same_step",
+      "key": "force",
+      "targets": [
+       "rl_agent/force"
+      ]
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.2,
+    "time_period": 1,
+    "time_stop": 32
+   },
+   "rl_federation.rl_agent": {
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": [
+      "acceleration",
+      "position",
+      "t_sim",
+      "velocity"
+     ]
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "position",
+      "targets": [
+       "spring_federate.0/position"
+      ]
+     },
+     {
+      "causality": "next_step",
+      "key": "velocity",
+      "targets": [
+       "spring_federate.0/velocity"
+      ]
+     },
+     {
+      "causality": "next_step",
+      "key": "acceleration",
+      "targets": [
+       "spring_federate.0/acceleration"
+      ]
+     },
+     {
+      "causality": "same_step",
+      "key": "t_sim",
+      "targets": [
+       "ctx_federate.0/t_sim"
+      ]
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.1,
+    "time_period": 1,
+    "time_stop": 33
+   }
+  },
+  "federations": [
+   "federation_1",
+   "rl_federation"
+  ]
+ },
+ "rl_boundary_probe_multirate": {
+  "end_time": "2024-01-01T00:00:43",
+  "federates": {
+   "federation_1.ctx_federate": {
+    "rl_config": {
+     "episode_length": 2,
+     "mode": "train",
+     "n_episodes": 3,
+     "reset_period": 2,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 10.1,
+       "from_tick": 3,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 7.1
+      },
+      "frozen_total": 4,
+      "last_window": {
+       "after_episode": 3,
+       "end": 37.1,
+       "from_tick": 12,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 34.1
+      },
+      "n_windows": 4,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 14
+     },
+     "reset_type": "rolling",
+     "rolling_window": 1
+    },
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [],
+    "time_delta": 3.0,
+    "time_offset": 0.0,
+    "time_period": 3,
+    "time_stop": 14
+   },
+   "federation_1.spring_federate": {
+    "rl_config": {
+     "episode_length": 6,
+     "mode": "train",
+     "n_episodes": 3,
+     "reset_period": 6,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 10.1,
+       "from_tick": 7,
+       "frozen": 3,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 7.1
+      },
+      "frozen_total": 12,
+      "last_window": {
+       "after_episode": 3,
+       "end": 37.1,
+       "from_tick": 34,
+       "frozen": 3,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 34.1
+      },
+      "n_windows": 4,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 42
+     },
+     "reset_type": "rolling",
+     "rolling_window": 3
+    },
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": null
+    },
+    "subscribes": [
+     {
+      "causality": "same_step",
+      "key": "force",
+      "targets": [
+       "rl_agent/force"
+      ]
+     },
+     {
+      "causality": "same_step",
+      "key": "disturbance",
+      "targets": {
+       "0": [
+        "ctx_federate.0/t_sim"
+       ]
+      }
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.2,
+    "time_period": 1,
+    "time_stop": 42
+   },
+   "rl_federation.rl_agent": {
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 3
+     }
+    },
+    "startup_sync": {
+     "enabled": true,
+     "force_read_all_subscriptions": true,
+     "invalid_inputs_policy": "warn",
+     "invalid_numeric_sentinels": [
+      -1e+49
+     ],
+     "missing_inputs_policy": "warn",
+     "require_finite_numeric": true,
+     "require_updated_inputs": true,
+     "required_inputs": [
+      "acceleration",
+      "position",
+      "t_rel",
+      "t_sim",
+      "velocity"
+     ]
+    },
+    "subscribes": [
+     {
+      "causality": "next_step",
+      "key": "position",
+      "targets": [
+       "spring_federate.0/position"
+      ]
+     },
+     {
+      "causality": "next_step",
+      "key": "velocity",
+      "targets": [
+       "spring_federate.0/velocity"
+      ]
+     },
+     {
+      "causality": "next_step",
+      "key": "acceleration",
+      "targets": [
+       "spring_federate.0/acceleration"
+      ]
+     },
+     {
+      "causality": "same_step",
+      "key": "t_sim",
+      "targets": [
+       "ctx_federate.0/t_sim"
+      ]
+     },
+     {
+      "causality": "same_step",
+      "key": "t_rel",
+      "targets": [
+       "ctx_federate.0/t_rel"
+      ]
+     }
+    ],
+    "time_delta": 1.0,
+    "time_offset": 0.1,
+    "time_period": 1,
+    "time_stop": 43
+   }
+  },
+  "federations": [
+   "federation_1",
+   "rl_federation"
+  ]
+ },
  "simple_DQN_test": {
-  "end_time": "2024-01-02T03:48:20",
+  "end_time": "2024-01-02T04:05:01",
   "federates": {
    "federation_1.spring_federate": {
     "rl_config": {
@@ -59903,6 +62798,32 @@
      "mode": "train",
      "n_episodes": 1000,
      "reset_period": 100,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 102.0,
+       "from_tick": 101,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 101.0
+      },
+      "frozen_total": 1000,
+      "last_window": {
+       "after_episode": 999,
+       "end": 101001.0,
+       "from_tick": 101000,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 101000.0
+      },
+      "n_windows": 1000,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 101100
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -59929,10 +62850,14 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 100100
+    "time_stop": 101100
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -59975,7 +62900,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 100100
+    "time_stop": 101101
    }
   },
   "federations": [
@@ -59984,7 +62909,7 @@
   ]
  },
  "simple_SACsb3_test": {
-  "end_time": "2024-01-01T00:01:50",
+  "end_time": "2024-01-01T00:02:01",
   "federates": {
    "federation_1.spring_federate": {
     "rl_config": {
@@ -59992,6 +62917,32 @@
      "mode": "train",
      "n_episodes": 10,
      "reset_period": 10,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 12.0,
+       "from_tick": 11,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 11.0
+      },
+      "frozen_total": 10,
+      "last_window": {
+       "after_episode": 9,
+       "end": 111.0,
+       "from_tick": 110,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 110.0
+      },
+      "n_windows": 10,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 120
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -60018,10 +62969,14 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 110
+    "time_stop": 120
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -60064,7 +63019,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 110
+    "time_stop": 121
    }
   },
   "federations": [
@@ -60073,7 +63028,7 @@
   ]
  },
  "simple_rllib_test": {
-  "end_time": "2024-01-01T00:03:20",
+  "end_time": "2024-01-01T00:03:24",
   "federates": {
    "federation_1.spring_federate": {
     "rl_config": {
@@ -60081,6 +63036,32 @@
      "mode": "train",
      "n_episodes": 3,
      "reset_period": 50,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 52.0,
+       "from_tick": 51,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 51.0
+      },
+      "frozen_total": 3,
+      "last_window": {
+       "after_episode": 2,
+       "end": 154.0,
+       "from_tick": 153,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 153.0
+      },
+      "n_windows": 3,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 203
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -60107,10 +63088,14 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 200
+    "time_stop": 203
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -60153,7 +63138,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 200
+    "time_stop": 204
    }
   },
   "federations": [
@@ -60309,7 +63294,7 @@
   ]
  },
  "simple_test_rlagent": {
-  "end_time": "2024-01-01T00:00:50",
+  "end_time": "2024-01-01T00:01:00",
   "federates": {
    "federation_1.spring_federate": {
     "rl_config": {
@@ -60317,6 +63302,32 @@
      "mode": "train",
      "n_episodes": 10,
      "reset_period": 5,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 7.0,
+       "from_tick": 6,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 6.0
+      },
+      "frozen_total": 9,
+      "last_window": {
+       "after_episode": 8,
+       "end": 55.0,
+       "from_tick": 54,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 54.0
+      },
+      "n_windows": 9,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 59
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -60343,10 +63354,14 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 50
+    "time_stop": 59
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -60389,7 +63404,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 50
+    "time_stop": 60
    }
   },
   "federations": [
@@ -60398,7 +63413,7 @@
   ]
  },
  "smoke_rl_dqn": {
-  "end_time": "2024-01-01T00:01:00",
+  "end_time": "2024-01-01T00:01:03",
   "federates": {
    "federation_1.spring_federate": {
     "rl_config": {
@@ -60406,6 +63421,32 @@
      "mode": "train",
      "n_episodes": 2,
      "reset_period": 20,
+     "reset_schedule": {
+      "first_window": {
+       "after_episode": 0,
+       "end": 22.0,
+       "from_tick": 21,
+       "frozen": 1,
+       "next_phase": "train",
+       "normal": 0,
+       "start": 21.0
+      },
+      "frozen_total": 2,
+      "last_window": {
+       "after_episode": 1,
+       "end": 43.0,
+       "from_tick": 42,
+       "frozen": 1,
+       "next_phase": "test",
+       "normal": 0,
+       "start": 42.0
+      },
+      "n_windows": 2,
+      "normal_total": 0,
+      "startup_frozen": 0,
+      "startup_normal": 0,
+      "time_stop": 62
+     },
      "reset_type": "full"
     },
     "startup_sync": {
@@ -60432,10 +63473,14 @@
     "time_delta": 1.0,
     "time_offset": 0.1,
     "time_period": 1,
-    "time_stop": 60
+    "time_stop": 62
    },
    "rl_federation.rl_agent": {
-    "rl_config": null,
+    "rl_config": {
+     "reset_schedule": {
+      "window_periods": 1
+     }
+    },
     "startup_sync": {
      "enabled": true,
      "force_read_all_subscriptions": true,
@@ -60478,7 +63523,7 @@
     "time_delta": 1.0,
     "time_offset": 0.0,
     "time_period": 1,
-    "time_stop": 60
+    "time_stop": 63
    }
   },
   "federations": [

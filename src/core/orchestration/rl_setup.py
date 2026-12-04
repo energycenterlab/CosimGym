@@ -6,7 +6,7 @@ the same ``ScenarioConfig`` it is given. ``end_time`` is rewritten here and read
 """
 from datetime import timedelta
 
-from utils.config_dataclasses import (BrokerConfig, FederationConfig, RLFederateConfig, FedTimingConfig,
+from utils.config_dataclasses import (BrokerConfig, FedFlags, FederationConfig, RLFederateConfig, FedTimingConfig,
                                       FedConnections, FedPublication, FedSubscription, StartupSyncConfig)
 
 
@@ -149,6 +149,8 @@ class RLScenarioBuilder:
                                                 id='',
                                                 name='rl_agent',
                                                 timing_configs=FedTimingConfig(real_period=rl_period),
+                                                # S6b: one request_time over a whole reset window (W>1 periods) must be granted exactly there
+                                                flags=FedFlags(uninterruptible=True),
                                                 connections=FedConnections(publishes=publications, subscribes=subscriptions),
                                                 log_level=self.config.log_level,
                                                 core_type=None,
